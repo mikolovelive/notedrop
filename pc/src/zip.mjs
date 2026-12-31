@@ -34,7 +34,8 @@ function dosDateTime(date = new Date()) {
 }
 
 export class ZipBuilder {
-  constructor() {
+  constructor(write = null) {
+    this.write = write;
     this.entries = [];
     this.offset = 0;
     this.chunks = [];
@@ -78,7 +79,12 @@ export class ZipBuilder {
     local.writeUInt16LE(nameBuf.length, 26);
     local.writeUInt16LE(0, 28);
 
-    this.chunks.push(local, nameBuf, stored);
+    if (this.entries.length >= 65534 || this.offset + local.length + nameBuf.length + stored.length >= 0xffffffff) {
+      throw new Error('zip64-required');
+    }
+    if (this.write) {
+      for (const chunk of [local, nameBuf, stored]) this.write(chunk);
+    } else this.chunks.push(local, nameBuf, stored);
     this.entries.push({
       nameBuf,
       crc,
@@ -135,6 +141,12 @@ export class ZipBuilder {
     end.writeUInt32LE(centralSize, 12);
     end.writeUInt32LE(this.offset, 16);
     end.writeUInt16LE(0, 20); // comment len
+    if (this.offset + centralSize + end.length >= 0xffffffff) throw new Error('zip64-required');
+    if (this.write) {
+      for (const chunk of centralChunks) this.write(chunk);
+      this.write(end);
+      return;
+    }
     return Buffer.concat([...this.chunks, ...centralChunks, end]);
   }
 }

@@ -65,6 +65,10 @@ try {
     assert.deepEqual(readFileSync(join(pcRoot, 'archive', message.id, 'attachments', '01.jpg')), image);
     const ping = await request('/api/v1/ping').then(r => r.json());
     assert.equal(ping.delivered.desktop, bridge.state().remoteCursor);
+    for (const path of ['/api/v1/channel?since=0', '/api/v1/messages?since=0']) {
+      const page = await request(path).then(r => r.json());
+      assert.equal(page.desktopAck, ping.delivered.desktop);
+    }
   });
   await check('retries and restarting bridge do not duplicate archived messages', async () => {
     const count = pc.store.stats().total;

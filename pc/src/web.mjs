@@ -7,6 +7,8 @@
 //   /message/<id> 单条详情：完整正文、行内待办勾选、原图、导出
 // 全部样式内联，不加载任何 CDN 资源 —— 断网也能正常工作。
 
+import { archiveBrowser, reviews } from './archive-view.mjs';
+
 const BASE_CSS = `
 :root{
   --bg:#fdf6f9;
@@ -352,7 +354,7 @@ function renderHeatmap(heatmap) {
       const ratio = c.count / max;
       lv = ratio >= 0.75 ? ' l4' : ratio >= 0.5 ? ' l3' : ratio >= 0.25 ? ' l2' : ' l1';
     }
-    return `<span class="hm-cell${lv}" title="${esc(c.date)} · ${c.count} 条"></span>`;
+    return `<a class="hm-cell${lv}" href="/?date=${encodeURIComponent(c.date)}" title="${esc(c.date)} · ${c.count} 条"></a>`;
   }).join('');
   return `<div class="heatmap-wrap">
     <div class="heatmap" aria-label="近 ${heatmap.days} 天记录热力图">${cells}</div>
@@ -640,11 +642,13 @@ export function indexPage({
   laneNames = { chat: '速传', note: '随记' },
   volumeBytes = 0,
   baseUrl = '',
+  ocr = {}, version = '', total = entries.length, page = 1, date = '', review = '', general = 0, direct = 0,
   refreshSeconds = 0,
 }) {
   const buildHref = (overrides = {}) => {
-    const state = { lane, q: query, category, tag, ...overrides };
+    const state = { lane, q: query, category, tag, date, review, general, direct, ...overrides };
     const params = new URLSearchParams();
+    for (const k of ['date','review','page','general','direct']) if (state[k]) params.set(k, state[k]);
     if (state.lane) params.set('lane', state.lane);
     if (state.q) params.set('q', state.q);
     if (state.category) params.set('category', state.category);
@@ -679,14 +683,19 @@ export function indexPage({
     ${pinChip(e.pinned)}${laneChip(e.lane, laneNames)}${modeChip(e.localOnly)}${categoryChip(e.category)}${sourceChip(e.source)}${imgTag}${tagChips}
   </div>
   <div class="text">${bodyHtml}</div>
+  ${ocr[e.id]?.text && ocr[e.id].seq === e.seq ? `<details><summary>图片文字</summary><div class="text">${esc(ocr[e.id].text)}</div></details>` : ''}
   <div class="actions">
     <a class="btn" href="/message/${encodeURIComponent(e.id)}">详情</a>
+    ${e.lane === 'chat' ? `<button class="icon-btn" data-promote="${esc(e.id)}">转为随记</button>` : ''}
     <button class="icon-btn" data-pin-id="${esc(e.id)}" data-pinned="${e.pinned ? '1' : '0'}">${e.pinned ? '取消置顶' : '📌 置顶'}</button>
   </div>
 </article>`;
     })
     .join('');
 
+  const retention = (key, label, value) => `<label>${label} <select name="${key}">
+    ${[0,1,7,30].map(n => `<option value="${n}" ${n === value ? 'selected' : ''}>${n ? n+' 天' : '永久'}</option>`).join('')}
+  </select></label>`;
   const catLink = (val, label) => {
     const active = category === val ? ' primary' : '';
     return `<a class="btn${active}" href="${esc(buildHref({ category: val }))}">${esc(label)}</a>`;
@@ -738,6 +747,8 @@ export function indexPage({
       ${lane ? `<input type="hidden" name="lane" value="${esc(lane)}">` : ''}
       ${category ? `<input type="hidden" name="category" value="${esc(category)}">` : ''}
       ${tag ? `<input type="hidden" name="tag" value="${esc(tag)}">` : ''}
+      ${date ? `<input type="hidden" name="date" value="${esc(date)}">` : ''}
+      ${review ? `<input type="hidden" name="review" value="${esc(review)}">` : ''}
       <input type="search" name="q" value="${esc(query)}" placeholder="搜索正文、分类、#标签或 id…" style="flex:1;min-width:220px">
       <button class="primary" type="submit">搜索</button>
       <a class="btn${lane === '' ? ' primary' : ''}" href="${esc(buildHref({ lane: '' }))}">全部</a>
@@ -749,18 +760,35 @@ export function indexPage({
       ${catButtons}
     </div>
     ${tagButtons}
+    <div id="archiveTools">
+      <div class="row">
+        <span class="filter-label">回顾</span>
+        <a class="btn${review || date ? '' : ' primary'}" href="${esc(buildHref({review:'',date:''}))}">全部日期</a>
+        ${Object.entries(reviews).map(([id,label]) => `<a class="btn${review===id?' primary':''}" href="${esc(buildHref({review:id,date:''}))}">${label}</a>`).join('')}
+        <input aria-label="按月查看" style="width:auto;max-width:100%" type="month" name="date" value="${esc(date.slice(0,7))}">
+        <strong class="faint" style="font-size:13px" id="matchCount">${esc(date)} 共 ${total} 条</strong>
+      </div>
+      <details style="margin-top:10px"><summary>速传保留时间</summary>
+        <div class="row">${retention('general','通用',general)} ${retention('direct','隐私',direct)}
+        <span class="faint">仅此浏览器。到期移入「已过期」，置顶可找回。原件保留并参与备份。</span></div>
+      </details>
+    </div>
     <div class="row" style="padding-top:4px;border-top:1px solid var(--line)">
       <span class="filter-label">导出</span>
       <a class="btn" href="/api/v1/export?format=md&download=1">合并 Markdown</a>
       <a class="btn" href="/api/v1/export?format=html&download=1">全库单文件 HTML</a>
-      <a class="btn" href="/api/v1/export?format=zip&download=1">整库 ZIP 备份</a>
-      <span class="faint" style="font-size:12px">同时留档于 <span class="mono">exports/</span></span>
+      <a class="btn" id="backup" href="/api/v1/export?format=zip&download=1">整库 ZIP 备份</a>
+      <span class="faint" style="font-size:12px" id="backupStatus" role="status">同时留档于 <span class="mono">exports/</span></span>
     </div>
   </section>
 
-  <div class="feed" id="archiveFeed">
+  <div class="feed" id="archiveFeed" data-version="${esc(version)}">
     ${entries.length ? rows : '<div class="empty">没有匹配的内容</div>'}
   </div>
+  <nav class="row" id="archiveNav">
+    ${page>1 ? `<a class="btn" href="${esc(buildHref({page:page-1}))}">上一页</a>` : ''}
+    ${review !== 'random' && page*50<total ? `<a class="btn" rel="next" href="${esc(buildHref({page:page+1}))}">下一页</a>` : ''}
+  </nav>
 </main>
 <div id="toast"></div>
 <script>
@@ -803,9 +831,7 @@ document.getElementById('archiveFeed')?.addEventListener('change', async e=>{
     toast('更新待办失败');
   }
 });
-if(REFRESH > 0){
-  setInterval(()=>{ if(!paused) location.reload(); }, REFRESH * 1000);
-}
+(${archiveBrowser.toString()})();
 </script>
 </body></html>`;
 }

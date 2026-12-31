@@ -23,6 +23,7 @@ import {
   mkdirSync,
   readFileSync,
   readFileSync as readF,
+  createReadStream,
   renameSync,
   rmSync,
   statSync,
@@ -59,6 +60,8 @@ import {
   renameCategory,
   reorderCategories,
 } from './categories.mjs';
+import { readIndex } from './ocr.mjs';
+import { archiveView } from './archive-view.mjs';
 import { errorPage, indexPage, messagePage, peekPage } from './web.mjs';
 import { exportAll, renderMergedMarkdown, renderSingleHtml } from './exporter.mjs';
 
@@ -132,6 +135,15 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
   if (Number.isInteger(port) && port > 0 && port < 65536) cfg.port = port;
 
   const store = new Store(cfg);
+  let volume = 0, measuredAt = 0;
+  function archiveVolume() {
+    if (Date.now() - measuredAt > 60000) {
+      volume = dirSize(cfg.archiveRoot);
+      measuredAt = Date.now();
+    }
+    return volume;
+  }
+  const archiveVersion = () => [startedAt, store.cursor(), Math.floor(Date.now()/60000)].join('-');
   const logger = new Logger({ dir: store.paths.logs, console: consoleLog });
   const events = new EventEmitter();
   events.setMaxListeners(64);
@@ -436,7 +448,7 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
       category: '',
       categories: allKnownCategories(),
       laneNames: cfg.laneNames,
-      volumeBytes: dirSize(cfg.archiveRoot),
+      volumeBytes: archiveVolume(),
       baseUrl: `http://${LAN_IP}:${cfg.port}`,
       refreshSeconds,
     });
@@ -489,7 +501,7 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
     }
 
     if (store.isDuplicate(message.id, message.updatedAt)) {
-      sendJson(res, 200, { ok: true, duplicate: true, id: message.id, cursor: store.cursor() });
+      sendJson(res, 200, { ok: true, duplicate: true, id: message.id, seq: store.get(message.id)?.seq, cursor: store.cursor() });
       return;
     }
     if (cfg.maxStoreBytes && dirSize(cfg.archiveRoot) + body.length * 4 > cfg.maxStoreBytes) {
@@ -588,7 +600,7 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
     const message = normalized.message;
 
     if (store.isDuplicate(message.id, message.updatedAt)) {
-      sendJson(res, 200, { ok: true, duplicate: true, id: message.id, cursor: store.cursor() });
+      sendJson(res, 200, { ok: true, duplicate: true, id: message.id, seq: store.get(message.id)?.seq, cursor: store.cursor() });
       return;
     }
 
@@ -682,16 +694,20 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
         sendJson(res, 200, { ok: true, ...result });
         return;
       }
-      const content = readFileSync(result.file);
+      const content = createReadStream(result.file);
       const types = { md: 'text/markdown; charset=utf-8', html: 'text/html; charset=utf-8',
         'single-html': 'text/html; charset=utf-8', pdf: 'application/pdf', zip: 'application/zip' };
       res.writeHead(200, {
         'Content-Type': types[format],
         'Content-Disposition': `attachment; filename="${basename(result.file)}"`,
-        'Content-Length': content.length,
+        'Content-Length': result.bytes,
+        'X-Records': result.count ?? 1,
+        'X-Attachments': result.attachments ?? 0,
         'Cache-Control': 'no-store',
       });
-      res.end(content);
+      content.on('error', error => res.destroy(error));
+      res.on('close', () => content.destroy());
+      content.pipe(res);
     }
     const stamp = new Date().toISOString().replace(/[:.]/g, '-') + '-' + randomUUID().slice(0, 8);
     const outDir = join(store.paths.exports, stamp);
@@ -768,10 +784,10 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
           path === '/api/v1/desktop-message' ||
           path === '/api/v1/shutdown' ||
           /^\/api\/v1\/messages\/[^/]+\/category$/.test(path) ||
-          /^\/api\/v1\/messages\/[^/]+\/pin$/.test(path) ||
+          /^\/api\/v1\/messages\/[^/]+\/(pin|promote)$/.test(path) ||
           /^\/api\/v1\/messages\/[^/]+\/checklist$/.test(path)
         );
-        const isLocalSensitiveRead = path === '/api/v1/pair' || path === '/api/v1/desktop-history' ||
+        const isLocalSensitiveRead = path === '/api/v1/archive-version' || path === '/api/v1/pair' || path === '/api/v1/desktop-history' ||
           path === '/api/v1/categories' || path === '/api/v1/transfer-policy' || path === '/api/v1/heatmap';
         if (isLocalWrite || isLocalSensitiveRead) {
           const blocked = checkLoopbackGuard(req, { requireJson: isLocalWrite });
@@ -781,6 +797,10 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
             return;
           }
         }
+        if (path === '/api/v1/archive-version' && req.method === 'GET') {
+          sendJson(res, 200, {version: archiveVersion()});
+          return;
+        }
         if (path === '/' || path === '/index.html') {
           const q = url.searchParams.get('q') ?? '';
           const laneParam = url.searchParams.get('lane') ?? '';
@@ -788,18 +808,16 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
           const catParam = url.searchParams.get('category') ?? '';
           const categoryFilter = catParam === '' ? null : catParam;
           const tagParam = (url.searchParams.get('tag') ?? '').trim().replace(/^#/, '');
+          const ocr = readIndex(cfg.archiveRoot);
           sendHtml(
             res,
             200,
             indexPage({
-              entries: store.list({
-                lane: lane || null,
-                query: q,
-                category: categoryFilter,
-                tag: tagParam || null,
-                pinnedFirst: true,
-                limit: 500,
-              }),
+              ...archiveView(store.list({
+                lane: lane || null, query: q, ocr, category: categoryFilter,
+                tag: tagParam || null, pinnedFirst: true, limit: 0,
+              }), url.searchParams),
+              version: archiveVersion(), ocr,
               stats: store.stats(),
               heatmap: store.heatmap(84),
               allTags: store.allTags(30),
@@ -809,7 +827,7 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
               category: catParam,
               categories: allKnownCategories(),
               laneNames: cfg.laneNames,
-              volumeBytes: dirSize(cfg.archiveRoot),
+              volumeBytes: archiveVolume(),
               baseUrl: `http://${LAN_IP}:${cfg.port}`,
               refreshSeconds: 5,
             }),
@@ -867,6 +885,15 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
           events.emit('message', updated);
           scheduleIndexRebuild();
           sendJson(res, 200, { ok: true, id: updated.id, category: updated.category, cursor: store.cursor() });
+          return;
+        }
+        const promote = /^\/api\/v1\/messages\/([-\w]+)\/promote$/.exec(path);
+        if (promote && req.method === 'POST') {
+          const updated = store.promote(promote[1]);
+          if (!updated) { sendJson(res, 404, {ok:false}); return; }
+          events.emit('message', updated);
+          scheduleIndexRebuild();
+          sendJson(res, 200, {ok:true, id: updated.id});
           return;
         }
         const localPinMatch = /^\/api\/v1\/messages\/([^/]+)\/pin$/.exec(path);
@@ -1078,6 +1105,7 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
           ok: true,
           serverTime: Date.now(),
           cursor: page.cursor,
+          ...(cfg.relayMode ? {desktopAck: relayDelivery.desktop} : {}),
           messages: page.messages,
           stats: store.stats(),
         });
@@ -1121,7 +1149,7 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
 
         const pending = incrementalPage(lane, sinceSeq, 200).messages;
         if (pending.length > 0) {
-          sendJson(res, 200, { ok: true, serverTime: Date.now(), cursor: pending.at(-1)?.seq ?? sinceSeq, messages: pending });
+          sendJson(res, 200, { ok: true, serverTime: Date.now(), ...(cfg.relayMode ? {desktopAck: relayDelivery.desktop} : {}), cursor: pending.at(-1)?.seq ?? sinceSeq, messages: pending });
           return;
         }
 
@@ -1131,7 +1159,7 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
           done = true;
           clearTimeout(timer);
           events.off('message', onMessage);
-          sendJson(res, 200, { ok: true, serverTime: Date.now(), cursor: messages.at(-1)?.seq ?? sinceSeq, messages });
+          sendJson(res, 200, { ok: true, serverTime: Date.now(), ...(cfg.relayMode ? {desktopAck: relayDelivery.desktop} : {}), cursor: messages.at(-1)?.seq ?? sinceSeq, messages });
         };
         const onMessage = () => finish(incrementalPage(lane, sinceSeq, 200).messages);
         const timer = setTimeout(() => finish([]), waitSec * 1000);
@@ -1218,6 +1246,10 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
 
       sendJson(res, 404, { ok: false, error: 'not-found' });
     } catch (e) {
+      if (e?.message === 'zip64-required') {
+        sendJson(res, 413, { ok: false, error: 'zip64-required' });
+        return;
+      }
       if (e?.code === 'missing-files') {
         sendJson(res, 400, { ok: false, error: 'missing-files', missing: e.missing });
         return;

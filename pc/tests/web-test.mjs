@@ -182,6 +182,14 @@ test('real receiver: send, read back, download HTML/MD/ZIP, preserve JSON API', 
   assert.equal(list.messages[0].text, text);
   const freshStore = new Store({ archiveRoot: root, laneNames: lanes });
   assert.equal(freshStore.get(sent.id).text, text, 'outgoing detail survives reopening the store');
+  const version = async () => (await fetch(base + '/api/v1/archive-version').then(r => r.json())).version;
+  const before = await version();
+  const promote = base + '/api/v1/messages/' + sent.id + '/promote';
+  const options = {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'};
+  assert.equal((await fetch(promote, {...options,headers:{...options.headers,Origin:'https://example.org'}})).status,403);
+  assert.equal((await fetch(promote,options)).status,200);
+  assert.equal(app.store.get(sent.id).lane,'note');
+  assert.notEqual(await version(),before);
   const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=', 'base64');
   const imageId = 'm_web_image';
   const auth = { 'X-Note-Token': 'web-test-token' };

@@ -413,6 +413,12 @@ export class Store {
     return this.#persistMutation(id, current, { category });
   }
 
+  promote(id) {
+    const current = this.get(id);
+    if (!current || current.deletedAt !== null || isCategoryControl(current) || isModeControl(current)) return null;
+    return current.lane === 'note' ? current : this.#persistMutation(id, current, { lane: 'note' });
+  }
+
   /** 置顶 / 取消置顶单条消息。 */
   updatePin(id, pinned) {
     if (!ID_RE.test(id)) return null;
@@ -504,7 +510,7 @@ export class Store {
    * @param {{lane?:string|null, sinceSeq?:number|null, query?:string, category?:string|null, limit?:number, includeDeleted?:boolean, includeControl?:boolean}} opts
    *   sinceSeq 走**服务器序号**，不是时间戳 —— 见 nextSeq() 的说明。
    */
-  list({ lane = null, sinceSeq = null, query = '', category = null, tag = null, pinnedFirst = false, limit = 200, includeDeleted = false, includeControl = false } = {}) {
+  list({ lane = null, sinceSeq = null, query = '', ocr = null, category = null, tag = null, pinnedFirst = false, limit = 200, includeDeleted = false, includeControl = false } = {}) {
     if (this.cache === null) this.rebuildCache();
     const q = query.trim().toLowerCase();
     const tagLower = typeof tag === 'string' ? tag.trim().replace(/^#/, '').toLowerCase() : '';
@@ -522,7 +528,10 @@ export class Store {
       }
       if (tagLower && !hasTag(entry, tagLower)) continue;
       if (sinceSeq !== null && !(entry.seq > sinceSeq)) continue;
-      if (q && !matchesQuery(entry, q)) continue;
+      if (q && !matchesQuery(entry, q)) {
+        const item = ocr?.[entry.id];
+        if (item?.seq !== entry.seq || typeof item.text !== 'string' || !item.text.toLowerCase().includes(q)) continue;
+      }
       out.push(entry);
     }
     out.sort((a, b) => {
@@ -581,6 +590,18 @@ export class Store {
     return [...counts.values()]
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'zh-CN'))
       .slice(0, limit);
+  }
+
+  // 批量导出只扫描一次 PC 发送日志，避免每条记录都重复解析整个文件。
+  exportRecords(entries) {
+    const desktop = new Map(this.#readPcOutbox().map(p => [p.id,p]));
+    return entries.map(({id}) => {
+      if (!ID_RE.test(id)) throw new Error('invalid-record-id');
+      const payload = readJsonOr(join(this.paths.outbox, id, 'payload.json'), null) ?? desktop.get(id);
+      if (!payload || payload.id !== id || payload.deletedAt != null)
+        throw Object.assign(new Error('missing-record'), {code:'missing-files',missing:[id]});
+      return payload;
+    });
   }
 
   get(id) {

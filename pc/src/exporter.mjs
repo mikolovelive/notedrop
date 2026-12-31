@@ -8,7 +8,8 @@
 //
 // PDF 不在本模块：它是逐条导出的（见 pdf.mjs），因为“一条消息一个 PDF”才有意义。
 
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { openSync, closeSync, writeSync, renameSync, unlinkSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { EXPORT_SCHEMA, formatLocal, renderMarkdown } from './store.mjs';
@@ -154,7 +155,7 @@ export async function exportAll({ format, store, outDir, logger, laneNames, base
   const count = entries.length;
 
   if (format === 'md') {
-    const payloads = entries.map((e) => store.get(e.id)).filter(Boolean);
+    const payloads = store.exportRecords(entries);
     const text = renderMergedMarkdown(payloads);
     const file = join(outDir, 'notes.md');
     writeFileSync(file, text, 'utf8');
@@ -163,7 +164,7 @@ export async function exportAll({ format, store, outDir, logger, laneNames, base
   }
 
   if (format === 'html' || format === 'single-html') {
-    const payloads = entries.map((e) => store.get(e.id)).filter(Boolean);
+    const payloads = store.exportRecords(entries);
     const body = [];
     for (const p of payloads) {
       const single = await renderSingleHtml(p, store);
@@ -198,30 +199,50 @@ ${body.join('\n')}
   }
 
   if (format === 'zip') {
-    const zip = new ZipBuilder();
-    let attachments = 0;
-    const merged = renderMergedMarkdown(entries.map((e) => store.get(e.id)).filter(Boolean));
-    zip.add('notes.md', merged);
-
-    for (const entry of entries) {
-      const payload = store.get(entry.id);
-      if (!payload) continue;
-      zip.add(`archive/${entry.id}/note.md`, renderMarkdown(payload));
-      for (const img of payload.images ?? []) {
-        const bytes = readAttachment(store, entry.id, img.name);
-        if (!bytes) {
-          logger?.warn(`zip: 附件缺失 ${entry.id}/${img.name}`);
-          continue;
-        }
-        zip.add(`archive/${entry.id}/attachments/${img.name}`, bytes, { compress: false });
-        attachments++;
-      }
-    }
-    const buf = zip.finish();
     const file = join(outDir, 'library.zip');
-    writeFileSync(file, buf);
-    logger?.info(`export zip → ${file} (${count} 条 · ${attachments} 附件)`);
-    return { file, bytes: buf.length, count, format: 'zip', attachments };
+    const tmp = file + '.tmp';
+    const fd = openSync(tmp, 'wx');
+    const manifest = { schema: 'notedrop.backup.v1', count, attachments: 0, files: [] };
+    const hash = data => createHash('sha256').update(data).digest('hex');
+    const zip = new ZipBuilder(chunk => {
+      for (let pos = 0; pos < chunk.length;) pos += writeSync(fd, chunk, pos, chunk.length - pos);
+    });
+    function add(path, data, compress = true) {
+      manifest.files.push({ path, bytes: Buffer.byteLength(data), sha256: hash(data) });
+      zip.add(path, data, { compress });
+    }
+    try {
+      try {
+        const payloads = store.exportRecords(entries);
+        add('notes.md', renderMergedMarkdown(payloads));
+        const missing = [];
+        for (const payload of payloads) {
+          const base = `archive/${payload.id}/`;
+          add(base + 'note.md', renderMarkdown(payload));
+          add(base + 'payload.json', JSON.stringify(payload));
+          for (const img of payload.images ?? []) {
+            const data = readAttachment(store, payload.id, img.name);
+            const path = base + 'attachments/' + img.name;
+            if (!data || (img.bytes && img.bytes !== data.length) || (img.sha256 && img.sha256 !== hash(data))) {
+              missing.push(path);
+              continue;
+            }
+            add(path, data, false);
+            manifest.attachments++;
+          }
+        }
+        if (missing.length) throw Object.assign(new Error('incomplete-backup'), { code: 'missing-files', missing });
+        zip.add('manifest.json', JSON.stringify(manifest, null, 2));
+        zip.finish();
+      } finally {
+        closeSync(fd);
+      }
+      renameSync(tmp, file);
+    } catch (error) {
+      if (existsSync(tmp)) unlinkSync(tmp);
+      throw error;
+    }
+    return { file, bytes: statSync(file).size, count, format, attachments: manifest.attachments };
   }
 
   throw new Error(`unsupported-format:${format}`);
