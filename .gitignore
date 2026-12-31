@@ -1,0 +1,40 @@
+# 构建产物
+android/build/
+android/app/build/
+android/.gradle/
+android/.android/
+android/.gradle-home/
+android/.kotlin/
+android/.tmp/
+android/*.hprof
+android/local.properties
+pc/scripts/bin/
+
+# 用户运行数据与密钥（绝不入库；用前导 / 仅匹配仓库根目录，避免误忽略源码 data/ 包）
+/data/
+/_verify_android/
+/_verify_cloud/
+/_verify_final/
+/_verify_pc/
+
+# 测试临时目录（自测会在项目内建这个）
+worktmp/
+relay/deploy/.env
+relay-data/
+relay-client.json
+dist/
+
+# 密钥：notes.jks 是这台机器专用的自签名密钥，不该外传。
+# 公开仓库要留一份 keystore 时改成显式 !keystore/notes.jks —— 但那样任何人都能用你的身份签名。
+android/keystore/
+*.jks
+*.keystore
+
+# 实测证据里的令牌
+_verify_android/pairing.txt
+_verify_pc/receiver-config.json
+
+# 系统垃圾
+Thumbs.db
+desktop.ini
+*.log.tmp

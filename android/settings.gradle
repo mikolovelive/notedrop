@@ -1,0 +1,19 @@
+// 随记（NoteDrop 手机端）· 单一模块：app
+//
+// 依赖纪律：本机 npm / Google Maven 均不通，构建**必须能 --offline 跑通**，
+// 所以这里只用 native-app 已经解析过的依赖组合（Compose BOM 2024.06.00 + activity 1.9.0 等），
+// 不引入 Room / OkHttp / WorkManager / 任何新库。网络用 JDK 的 HttpURLConnection，
+// 存储用工作区已验证的 JSON 原子写。
+pluginManagement {
+    repositories {
+        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
+        maven { url 'https://maven.aliyun.com/repository/public' }
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        gradlePluginPortal()
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "notes-native"
+include ':app'

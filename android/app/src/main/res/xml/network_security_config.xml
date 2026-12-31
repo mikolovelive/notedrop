@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!--
+      明文 HTTP 的必要性：接收端在你自己电脑上，局域网内跑自签证书成本远高于收益。
+      这里**只在应用层**开明文，并且配套两道闸：
+        1) NOTE1 直连模式通过 PrivateNet 限定私有网段；
+        2) NOTE2 远程模式通过 RemotePairing 强制 HTTPS，使用系统证书验证。
+      所以这不等于「允许任意明文流量」：真正的约束在代码里，不在这个文件里。
+    -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

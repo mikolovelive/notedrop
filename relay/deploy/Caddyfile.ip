@@ -1,0 +1,21 @@
+# Use this file instead of Caddyfile and set NOTEDROP_DOMAIN to the public IP.
+{
+    default_sni {$NOTEDROP_DOMAIN}
+}
+
+{$NOTEDROP_DOMAIN} {
+    tls {
+        issuer acme {
+            dir https://acme-v02.api.letsencrypt.org/directory
+            profile shortlived
+        }
+    }
+    request_body {
+        max_size 25MB
+    }
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+    }
+    reverse_proxy 127.0.0.1:18790
+}

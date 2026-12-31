@@ -1,0 +1,4 @@
+// 顶层构建：插件通过 plugins DSL 声明，版本解析统一交给 settings.gradle 的 pluginManagement
+tasks.register('clean', Delete) {
+    delete rootProject.buildDir
+}
