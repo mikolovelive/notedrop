@@ -10,11 +10,10 @@ if (project.hasProperty('notedropBuildDir')) {
 }
 
 repositories {
-    // 与 native-app 保持一致的镜像顺序；实际构建走 --offline，全部命中本地缓存
-    maven { url 'https://maven.aliyun.com/repository/google' }
-    maven { url 'https://maven.aliyun.com/repository/public' }
     google()
     mavenCentral()
+    maven { url 'https://maven.aliyun.com/repository/google' }
+    maven { url 'https://maven.aliyun.com/repository/public' }
 }
 
 android {
@@ -35,18 +34,20 @@ android {
         applicationId 'com.yuka.notes'
         minSdk 24
         targetSdk 34
-        versionCode 11
-        versionName '0.9.2'
+        versionCode 12
+        versionName '0.9.3'
         resourceConfigurations += ['zh', 'en']
     }
 
     buildTypes {
         debug {
+            resValue "string", "shortcut_package", "com.yuka.notes.debug"
             applicationIdSuffix '.debug'
             versionNameSuffix '-debug'
             signingConfig signingConfigs.local
         }
         release {
+            resValue "string", "shortcut_package", "com.yuka.notes"
             minifyEnabled true
             shrinkResources true
             // 侧载用：release 与 debug 同签名，保证同一台机器可覆盖安装

@@ -29,6 +29,7 @@
             android:theme="@style/Theme.NoteDrop"
             android:windowSoftInputMode="adjustResize">
 
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -53,6 +54,13 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
+
+        <receiver android:name=".QuickWidget" android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/quick_widget" />
+        </receiver>
 
         <service
             android:name=".service.SenderService"

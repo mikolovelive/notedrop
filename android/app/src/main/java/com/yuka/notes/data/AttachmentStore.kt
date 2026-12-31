@@ -227,7 +227,7 @@ class AttachmentStore(private val root: File) {
         }
     }
 
-    private fun sha256Of(file: File): String? = try {
+    internal fun sha256Of(file: File): String? = try {
         val digest = MessageDigest.getInstance("SHA-256")
         file.inputStream().use { input ->
             val buf = ByteArray(64 * 1024)

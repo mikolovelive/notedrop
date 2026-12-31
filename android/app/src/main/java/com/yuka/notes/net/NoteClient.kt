@@ -231,7 +231,7 @@ class NoteClient(
 
     /* ------------------------------------------------------------------ 拉取 */
 
-    data class PullResult(val messages: List<com.yuka.notes.data.Note>, val cursor: Long)
+    data class PullResult(val messages: List<com.yuka.notes.data.Note>, val cursor: Long, val desktopAck: Long = 0L)
 
     fun pullSince(sinceSeq: Long, limit: Int = 200): Result<PullResult> {
         val path = "/api/v1/messages?since=$sinceSeq&limit=$limit"
@@ -264,7 +264,7 @@ class NoteClient(
             val root = runCatching { Json.obj(Json.parse(res.value)!!) }.getOrNull()
                 ?: return Result.Retryable("服务器返回了无法解析的内容")
             val msgs = Json.arr(root["messages"]).mapNotNull { com.yuka.notes.data.Note.fromJson(it) }
-            Result.Ok(PullResult(msgs, Json.long(root["cursor"], 0L)))
+            Result.Ok(PullResult(msgs, Json.long(root["cursor"], 0L), Json.long(root["desktopAck"], 0L)))
         }
         is Result.Unauthorized -> res
         is Result.BadAddress -> res

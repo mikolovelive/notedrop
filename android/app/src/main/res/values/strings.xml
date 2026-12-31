@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">随记</string>
+    <string name="quick_note">写随记</string>
+    <string name="quick_chat">速传</string>
 </resources>

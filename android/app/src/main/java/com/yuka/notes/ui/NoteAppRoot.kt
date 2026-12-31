@@ -28,7 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@Composable fun NoteAppRoot(repo: NoteRepository) {
+@Composable fun NoteAppRoot(repo: NoteRepository, shortcut: String?, consumeShortcut: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -54,6 +54,13 @@ import kotlinx.coroutines.withContext
     var query by rememberSaveable(relayMode) { mutableStateOf("") }
     val text = if (relayMode) generalText else privateText
     val selected = if (relayMode) generalImages else privateImages
+    LaunchedEffect(shortcut) {
+        if (shortcut != null) {
+            tab = 0
+            if (relayMode) generalNote = shortcut == "note" else privateNote = shortcut == "note"
+            consumeShortcut()
+        }
+    }
     val asNote = if (relayMode) generalNote else privateNote
     val composeCategory = if (relayMode) generalCategory else privateCategory
     val setComposeCategory: (String) -> Unit = { v -> if (relayMode) generalCategory = v else privateCategory = v }
@@ -278,7 +285,7 @@ import kotlinx.coroutines.withContext
                 items(shown, key = { it.id }) { note ->
                     MessageBubble(
                         note = note,
-                        queueItem = repo.pending[note.id],
+                        desktopAck = repo.desktopAck, queueItem = repo.pending[note.id],
                         imageFile = { repo.imageSource(note.id, it.name) },
                         copied = copied == note.id,
                         onCopy = { if (copyToClipboard(context, note.text)) copied = note.id },
@@ -347,7 +354,7 @@ import kotlinx.coroutines.withContext
             items(items, key = { it.id }) { note ->
                 MessageBubble(
                     note = note,
-                    queueItem = repo.pending[note.id],
+                    desktopAck = repo.desktopAck, queueItem = repo.pending[note.id],
                     imageFile = { repo.imageSource(note.id, it.name) },
                     copied = copied == note.id,
                     onCopy = { if (copyToClipboard(context, note.text)) copied = note.id },

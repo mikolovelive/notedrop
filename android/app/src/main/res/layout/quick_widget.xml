@@ -1,0 +1,10 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:gravity="center" android:background="#FFF5F8" android:padding="4dp">
+    <Button android:id="@+id/quick_note" android:text="@string/quick_note"
+        android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+        android:background="#F9D7E3" android:textColor="#602737"/>
+    <Button android:id="@+id/quick_chat" android:text="@string/quick_chat"
+        android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent"
+        android:background="#FFF5F8" android:textColor="#602737"/>
+</LinearLayout>

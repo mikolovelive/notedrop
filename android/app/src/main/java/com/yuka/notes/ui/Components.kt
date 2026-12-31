@@ -67,7 +67,7 @@ import java.util.Calendar
  */
 @Composable
 fun MessageBubble(
-    note: Note, queueItem: QueueStore.Item?, imageFile: (ImageRef) -> com.yuka.notes.data.ImageSource,
+    note: Note, desktopAck: Long, queueItem: QueueStore.Item?, imageFile: (ImageRef) -> com.yuka.notes.data.ImageSource,
     copied: Boolean, onCopy: () -> Unit, onRetry: () -> Unit, onDelete: () -> Unit,
     onPromote: () -> Unit, onChangeCategory: (() -> Unit)? = null,
     onTogglePin: (() -> Unit)? = null, onToggleChecklist: ((Int) -> Unit)? = null,
@@ -149,7 +149,7 @@ fun MessageBubble(
                 }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (fromMe) StatusChip(note, queueItem, relayMode)
+                if (fromMe) StatusChip(note, queueItem, relayMode, desktopAck)
                 if (note.text.isNotBlank()) TinyAction(if (copied) "已复制" else "复制文字", onCopy)
                 if (queueItem?.status == QueueStore.Status.FAILED) TinyAction("重试", onRetry)
                 Spacer(Modifier.weight(1f))
@@ -177,14 +177,18 @@ fun MessageBubble(
 }
 
 @Composable
-private fun StatusChip(note: Note, item: QueueStore.Item?, relayMode: Boolean) {
+private fun StatusChip(note: Note, item: QueueStore.Item?, relayMode: Boolean, desktopAck: Long) {
     val scheme = MaterialTheme.colorScheme
-    val sentLabel = if (relayMode) "服务器已接收" else "已送达"
+    val sentLabel = when {
+        !relayMode -> "电脑已接收"
+        note.seq > 0 && note.seq <= desktopAck -> "电脑已确认"
+        else -> "中转已接收"
+    }
     val (label, color) = when {
         relayMode && note.localOnly && item != null -> "等待隐私直连" to scheme.onSurfaceVariant
         item == null -> if (note.seq > 0) sentLabel to scheme.primary else "待发送" to scheme.onSurfaceVariant
         item.status == QueueStore.Status.SENT -> sentLabel to scheme.primary
-        item.status == QueueStore.Status.FAILED -> "重试中" to scheme.error
+        item.status == QueueStore.Status.FAILED -> "发送失败" to scheme.error
         item.status == QueueStore.Status.SENDING -> "发送中…" to scheme.onSurfaceVariant
         else -> "排队中" to scheme.onSurfaceVariant
     }

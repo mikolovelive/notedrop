@@ -39,6 +39,8 @@ class NoteRepository(private val appContext: Context, private val root: File) {
         get() { settingsRevision; return currentSettings }
         private set(value) { currentSettings = value; settingsRevision++ }
     private fun createSettings() = Settings(File(root, "settings.json")) { settingsRevision++ }
+    var desktopAck by mutableStateOf(0L)
+        private set
     var online by mutableStateOf(false)
         private set
     var statusLine by mutableStateOf("")
@@ -384,6 +386,7 @@ class NoteRepository(private val appContext: Context, private val root: File) {
 
     private fun changePairing(action: () -> Unit) = submit {
         connectionEpoch++
+        desktopAck = 0L
         action()
         lastImageRepairAt = 0L
         refresh()
@@ -412,6 +415,7 @@ class NoteRepository(private val appContext: Context, private val root: File) {
 
     fun clearPairing() = submit {
         connectionEpoch++
+        desktopAck = 0L
         settings.clearPairing()
         online = false
         lastIncoming = null
@@ -560,7 +564,18 @@ class NoteRepository(private val appContext: Context, private val root: File) {
             }
             if (note.localOnly != !settings.relayMode) continue // Each mode keeps its own pending history.
             try {
-                when (val res = client.sendMessage(note)) {
+                queueStore.markSending(note.id)
+                pending = pending + (note.id to item.copy(status = QueueStore.Status.SENDING))
+                // 校验信息必须对应实际发送的文件。保留手机本地预览图的元数据。
+                val files = if (note.isDeleted) emptyMap() else note.images.associate { ref ->
+                    ref.name to (attachments.fileToSend(note.id, ref, settings.sendOriginal)
+                        ?: error("附件缺失：" + ref.name))
+                }
+                val wireNote = if (note.isDeleted) note else note.copy(images = note.images.map { ref ->
+                    val file = files.getValue(ref.name)
+                    ref.copy(bytes = file.length(), sha256 = attachments.sha256Of(file) ?: error("无法读取附件"))
+                })
+                when (val res = client.sendMessage(wireNote)) {
                     is NoteClient.Result.Ok -> {
                         // 服务端会回分配好的 seq：立刻记到本地，不用等下一次拉取才知道水位
                         if (res.value.seq > note.seq) {
@@ -570,8 +585,7 @@ class NoteRepository(private val appContext: Context, private val root: File) {
                         if (!note.isDeleted && note.images.isNotEmpty()) {
                             var imagesOk = true
                             for (ref in note.images) {
-                                val file = attachments.fileToSend(note.id, ref, settings.sendOriginal)
-                                if (file == null) continue
+                                val file = files.getValue(ref.name)
                                 when (val up = client.sendAttachment(note.id, ref.name, file)) {
                                     is NoteClient.Result.Ok -> Unit
                                     is NoteClient.Result.Unauthorized -> {
@@ -674,6 +688,7 @@ class NoteRepository(private val appContext: Context, private val root: File) {
                     return
                 }
             }
+            if (settings.relayMode) desktopAck = page.desktopAck
             if (page.messages.isEmpty()) {
                 // Never advance a receive cursor from a global/send watermark: a concurrent
                 // computer message may exist between these positions and has not been saved.
@@ -752,6 +767,7 @@ class NoteRepository(private val appContext: Context, private val root: File) {
         return when (res) {
             is NoteClient.Result.Ok -> {
                 online = true
+                if (connection.relayMode) desktopAck = res.value.desktopAck
                 val page = res.value.messages
                 if (page.isEmpty()) {
                     // 没有新内容：只把游标推进到「我们自己发出的内容」的水位，避免自激

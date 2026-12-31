@@ -24,6 +24,17 @@ import com.yuka.notes.ui.theme.NoteDropTheme
  */
 class MainActivity : ComponentActivity() {
 
+    private val shortcut = androidx.compose.runtime.mutableStateOf<String?>(null)
+
+    private fun handleShortcut(intent: Intent?) {
+        when (intent?.action) {
+            "com.yuka.notes.NOTE" -> shortcut.value = "note"
+            "com.yuka.notes.CHAT" -> shortcut.value = "chat"
+            else -> return
+        }
+        intent?.action = null
+    }
+
     private val requestNotifications =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             // 拒绝了也照常工作：只是收不到通知，内容仍会同步进 App
@@ -38,11 +49,12 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             NoteDropTheme {
-                NoteAppRoot(repo)
+                NoteAppRoot(repo, shortcut.value) { shortcut.value = null }
             }
         }
 
         ensureNotificationPermission()
+        handleShortcut(intent)
         handleShare(intent)
         maybeStartSync()
 
@@ -59,6 +71,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleShortcut(intent)
         handleShare(intent)
         val repo = (application as NotesApp).repository
         repo.syncNow()

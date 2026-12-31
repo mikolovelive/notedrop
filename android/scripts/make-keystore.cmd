@@ -1,3 +1,4 @@
+@echo off
 REM ============================================================
 REM  Generate the project-local debug/release keystore (sideload only).
 REM  ASCII only.
@@ -17,12 +18,9 @@ if exist "%KS%" (
   exit /b 0
 )
 
-set KEYTOOL=C:\Program Files\Java\jdk-17\bin\keytool.exe
-if not exist "%KEYTOOL%" (
-  echo keytool not found: "%KEYTOOL%"
-  exit /b 1
-)
-
+set "KEYTOOL=keytool.exe"
+if not defined JAVA_HOME if exist "C:\Program Files\Java\jdk-17\bin\keytool.exe" set "JAVA_HOME=C:\Program Files\Java\jdk-17"
+if defined JAVA_HOME set "KEYTOOL=%JAVA_HOME%\bin\keytool.exe"
 if not exist "%ROOT%\keystore" mkdir "%ROOT%\keystore"
 
 "%KEYTOOL%" -genkeypair -v ^

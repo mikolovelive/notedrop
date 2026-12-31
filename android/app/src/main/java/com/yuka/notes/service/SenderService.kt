@@ -222,6 +222,8 @@ class SenderService : Service() {
                 .setOngoing(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setContentIntent(pi)
+                .addAction(0, "写随记", com.yuka.notes.QuickWidget.composeIntent(context, true))
+                .addAction(0, "速传", com.yuka.notes.QuickWidget.composeIntent(context, false))
                 .build()
         }
 

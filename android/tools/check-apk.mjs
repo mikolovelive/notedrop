@@ -71,13 +71,16 @@ if (versions.length === 0) {
   process.exit(1);
 }
 const bt = join(btRoot, versions.sort().pop());
-const tool = (name) => join(bt, name);
+const tool = (name) => join(bt, process.platform === 'win32' ? name : name.replace(/\.(exe|bat)$/, ''));
 
 /**
  * 沙箱里 Node 的「管道式 stdio」会 EPERM（命名管道被禁），所以让 cmd 把输出重定向到
  * 临时文件再读回来 —— stdio: 'inherit' 是允许的。换的只是取输出的通道。
  */
 function run(cmd, args) {
+  if (process.platform !== 'win32') {
+    return execFileSync(cmd, args, { encoding:'utf8', maxBuffer:32 * 1024 * 1024 });
+  }
   const out = join(tmpdir(), 'apkcheck-' + process.pid + '-' + Date.now() + '.txt');
   const q = (s) => (/[\s"]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
   const lineStr = [q(cmd), ...args.map(q)].join(' ') + ' > ' + q(out) + ' 2>&1';
@@ -135,7 +138,8 @@ check('应用名显示为「随记」', label === '随记', label);
 // 版本号以 build.gradle 为准，不在检查脚本里写死具体数字：
 // 写死的话每次升版本都会误报，久了大家就开始无视这个检查。
 const gradleText = readFileSync(join(import.meta.dirname, '..', 'app', 'build.gradle'), 'utf8');
-const expectName = /versionName\s+'([^']+)'/.exec(gradleText)?.[1] ?? '';
+const versionBase = /versionName\s+'([^']+)'/.exec(gradleText)?.[1] ?? '';
+const expectName = versionBase + (expectRelease ? '' : (/versionNameSuffix\s+'([^']+)'/.exec(gradleText)?.[1] ?? ''));
 const expectCode = /versionCode\s+(\d+)/.exec(gradleText)?.[1] ?? '';
 check('版本号与 build.gradle 一致', versionName === expectName && versionCode === expectCode,
   versionCode + " / " + versionName + " (expect " + expectCode + " / " + expectName + ")");

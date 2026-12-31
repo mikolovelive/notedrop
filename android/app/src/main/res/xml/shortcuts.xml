@@ -1,0 +1,10 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="note" android:shortcutShortLabel="@string/quick_note">
+        <intent android:action="com.yuka.notes.NOTE" android:targetPackage="@string/shortcut_package"
+            android:targetClass="com.yuka.notes.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="chat" android:shortcutShortLabel="@string/quick_chat">
+        <intent android:action="com.yuka.notes.CHAT" android:targetPackage="@string/shortcut_package"
+            android:targetClass="com.yuka.notes.MainActivity" />
+    </shortcut>
+</shortcuts>
