@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" role="img" aria-label="NoteDrop Architecture">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 420" width="920" height="420" role="img" aria-label="NoteDrop Architecture">
   <defs>
     <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#FDF6F9"/>
-      <stop offset="55%" stop-color="#FFF9FB"/>
-      <stop offset="100%" stop-color="#F6F3FF"/>
+      <stop offset="60%" stop-color="#FFF9FB"/>
+      <stop offset="100%" stop-color="#F5F1FF"/>
     </linearGradient>
     <linearGradient id="sakuraGrad" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0%" stop-color="#FF8FB1"/>
@@ -17,22 +17,22 @@
       <stop offset="0%" stop-color="#6FC99B"/>
       <stop offset="100%" stop-color="#3AA674"/>
     </linearGradient>
-    <filter id="cardShadow" x="-8%" y="-8%" width="116%" height="122%">
+    <filter id="shadow" x="-8%" y="-8%" width="116%" height="124%">
       <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#9A6880" flood-opacity="0.10"/>
     </filter>
-    <marker id="arrowLavR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <marker id="lavR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M 1 1 L 9 5 L 1 9 z" fill="#7B66D6"/>
     </marker>
-    <marker id="arrowLavL" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <marker id="lavL" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M 9 1 L 1 5 L 9 9 z" fill="#7B66D6"/>
     </marker>
-    <marker id="arrowMintR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <marker id="mintR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M 1 1 L 9 5 L 1 9 z" fill="#2D8559"/>
     </marker>
-    <marker id="arrowMintL" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <marker id="mintL" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M 9 1 L 1 5 L 9 9 z" fill="#2D8559"/>
     </marker>
-    <marker id="arrowPinkD" viewBox="0 0 10 10" refX="5" refY="8" markerWidth="7" markerHeight="7" orient="auto">
+    <marker id="pinkD" viewBox="0 0 10 10" refX="5" refY="8" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M 1 1 L 5 9 L 9 1 z" fill="#E86A92"/>
     </marker>
     <style>
@@ -41,150 +41,94 @@
     </style>
   </defs>
 
-  <!-- Outer Canvas -->
-  <rect x="8" y="8" width="1104" height="544" rx="28" fill="url(#bgGrad)" stroke="#F2E2EA" stroke-width="1.5"/>
+  <!-- Canvas -->
+  <rect x="6" y="6" width="908" height="408" rx="28" fill="url(#bgGrad)" stroke="#F2E2EA" stroke-width="1.5"/>
 
-  <!-- Subtle Decorative Blobs -->
-  <circle cx="96" cy="74" r="68" fill="#FFEAF1" opacity="0.55"/>
-  <circle cx="1028" cy="486" r="82" fill="#F2EEFF" opacity="0.60"/>
+  <!-- Left: Android App -->
+  <g transform="translate(34, 44)" filter="url(#shadow)">
+    <rect x="0" y="0" width="248" height="332" rx="24" fill="#FFFFFF" stroke="#F2E2EA" stroke-width="1.4"/>
+    <rect x="20" y="22" width="42" height="42" rx="14" fill="url(#sakuraGrad)"/>
+    <text x="41" y="49" text-anchor="middle" class="sans" font-size="20" font-weight="700" fill="#FFFFFF">A</text>
+    <text x="74" y="42" class="sans" font-size="19" font-weight="700" fill="#4A4453">Android App</text>
+    <text x="74" y="62" class="mono" font-size="13" fill="#847B90">Kotlin · Compose</text>
 
-  <!-- Header -->
-  <g transform="translate(42, 34)">
-    <rect x="0" y="6" width="12" height="12" rx="6" fill="url(#sakuraGrad)"/>
-    <text x="22" y="18" class="sans" font-size="20" font-weight="700" fill="#4A4453">NoteDrop · 随记架构总览</text>
-    <text x="274" y="17" class="sans" font-size="13" fill="#847B90">PC 本地权威归档 · 隐私直连 / 公网中转双轨硬分流 · 零依赖轻量化</text>
-  </g>
+    <line x1="20" y1="82" x2="228" y2="82" stroke="#F5E8EF" stroke-width="1.2"/>
 
-  <!-- LEFT CARD: Android App -->
-  <g transform="translate(42, 88)" filter="url(#cardShadow)">
-    <rect x="0" y="0" width="290" height="422" rx="24" fill="#FFFFFF" stroke="#F2E2EA" stroke-width="1.2"/>
-    <rect x="0" y="0" width="290" height="68" rx="24" fill="#FFF5F8"/>
-    <rect x="0" y="44" width="290" height="24" fill="#FFF5F8"/>
-    <line x1="0" y1="68" x2="290" y2="68" stroke="#F2E2EA" stroke-width="1"/>
-    <rect x="18" y="18" width="32" height="32" rx="11" fill="url(#sakuraGrad)"/>
-    <text x="34" y="39" text-anchor="middle" class="sans" font-size="15" font-weight="700" fill="#FFFFFF">A</text>
-    <text x="62" y="33" class="sans" font-size="16" font-weight="700" fill="#4A4453">Android 客户端</text>
-    <text x="62" y="52" class="mono" font-size="11.5" fill="#847B90">Kotlin + Jetpack Compose</text>
+    <g transform="translate(20, 102)" class="sans" font-size="15" fill="#4A4453">
+      <rect x="0" y="0" width="208" height="42" rx="14" fill="#FFF5F8"/>
+      <text x="16" y="27">💬 速传 / 随记双通道</text>
 
-    <!-- Feature Pills -->
-    <g transform="translate(18, 86)">
-      <rect x="0" y="0" width="254" height="62" rx="16" fill="#FDF6F9" stroke="#F2E2EA"/>
-      <text x="14" y="25" class="sans" font-size="13.5" font-weight="700" fill="#4A4453">💬 速传 / 随记双通道</text>
-      <text x="14" y="46" class="sans" font-size="11.5" fill="#847B90">chat 秒传提醒 · note 静默沉淀归档</text>
+      <rect x="0" y="54" width="208" height="42" rx="14" fill="#F6F3FF"/>
+      <text x="16" y="81">🔒 隐私 / 通用双空间</text>
 
-      <rect x="0" y="76" width="254" height="62" rx="16" fill="#F7F4FF" stroke="#E5DCFF"/>
-      <text x="14" y="101" class="sans" font-size="13.5" font-weight="700" fill="#4A4453">🔒 隐私 / 通用独立空间</text>
-      <text x="14" y="122" class="sans" font-size="11.5" fill="#847B90">草稿、分类、历史与待发队列隔离</text>
+      <rect x="0" y="108" width="208" height="42" rx="14" fill="#FFF5F8"/>
+      <text x="16" y="135">🌸 热力图 · #标签 · 置顶</text>
 
-      <rect x="0" y="152" width="254" height="62" rx="16" fill="#FDF6F9" stroke="#F2E2EA"/>
-      <text x="14" y="177" class="sans" font-size="13.5" font-weight="700" fill="#4A4453">🌸 樱花奶油 Material You</text>
-      <text x="14" y="198" class="sans" font-size="11.5" fill="#847B90">12 周热力图 · #标签 · 置顶 · 待办勾选</text>
-
-      <rect x="0" y="228" width="254" height="62" rx="16" fill="#F2FBF6" stroke="#D5F0E2"/>
-      <text x="14" y="253" class="sans" font-size="13.5" font-weight="700" fill="#4A4453">🖼️ 系统分享直发 &amp; 相册去重</text>
-      <text x="14" y="274" class="sans" font-size="11.5" fill="#847B90">任意 App 一键分享 · 离线队列自动重传</text>
-    </g>
-
-    <!-- Bottom Tag -->
-    <rect x="18" y="388" width="254" height="22" rx="11" fill="#FFEAF1"/>
-    <text x="145" y="403" text-anchor="middle" class="mono" font-size="11" fill="#B04469">输入口 + 本地缓存（可随时从 PC 恢复）</text>
-  </g>
-
-  <!-- MIDDLE ROUTING: Dual-Mode Channels -->
-  <!-- Lane 1: Private Direct NOTE1 -->
-  <g transform="translate(342, 134)">
-    <line x1="6" y1="54" x2="322" y2="54" stroke="#7B66D6" stroke-width="2.6" marker-start="url(#arrowLavL)" marker-end="url(#arrowLavR)"/>
-    <g transform="translate(46, 0)" filter="url(#cardShadow)">
-      <rect x="0" y="0" width="236" height="84" rx="18" fill="#FFFFFF" stroke="#D8CEFF" stroke-width="1.3"/>
-      <rect x="14" y="12" width="106" height="22" rx="11" fill="#F2EEFF"/>
-      <text x="67" y="27" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#6752B8">🔒 隐私直连 NOTE1</text>
-      <text x="130" y="27" class="mono" font-size="11" fill="#847B90">仅私网 / 零云端</text>
-      <text x="14" y="53" class="sans" font-size="12" fill="#4A4453">局域网 Wi-Fi 或 Tailscale 直连</text>
-      <text x="14" y="72" class="sans" font-size="11" fill="#847B90">敏感图文绝不经过任何第三方服务器</text>
+      <rect x="0" y="162" width="208" height="42" rx="14" fill="#F0FAF5"/>
+      <text x="16" y="189">🖼️ 系统分享 &amp; 离线队列</text>
     </g>
   </g>
 
-  <!-- Lane 2: Optional Cloud Relay NOTE2 -->
-  <g transform="translate(342, 290)">
-    <line x1="6" y1="108" x2="322" y2="108" stroke="#2D8559" stroke-width="2.4" stroke-dasharray="7 5" marker-start="url(#arrowMintL)" marker-end="url(#arrowMintR)"/>
-    <g transform="translate(38, 12)" filter="url(#cardShadow)">
-      <rect x="0" y="0" width="252" height="126" rx="20" fill="#FFFFFF" stroke="#CBEAD9" stroke-width="1.3"/>
-      <rect x="14" y="14" width="112" height="22" rx="11" fill="#E8F8F0"/>
-      <text x="70" y="29" text-anchor="middle" class="sans" font-size="11.5" font-weight="700" fill="#2D8559">☁️ 通用中转 NOTE2</text>
-      <text x="134" y="29" class="mono" font-size="11" fill="#847B90">可选自建</text>
-      <text x="14" y="56" class="sans" font-size="13" font-weight="700" fill="#4A4453">relay/ · 自建 HTTPS 中转</text>
-      <text x="14" y="76" class="mono" font-size="11" fill="#847B90">Docker + Caddy (TLS 自动续期)</text>
-      <rect x="14" y="88" width="224" height="24" rx="12" fill="#F2FBF6"/>
-      <text x="126" y="104" text-anchor="middle" class="sans" font-size="11" fill="#2D8559">出门移动数据随时收发 · 拒绝隐私消息</text>
+  <!-- Middle: Dual-Mode Routing -->
+  <!-- Top Route: Private Direct -->
+  <g transform="translate(292, 96)">
+    <line x1="8" y1="50" x2="262" y2="50" stroke="#7B66D6" stroke-width="3" marker-start="url(#lavL)" marker-end="url(#lavR)"/>
+    <g transform="translate(34, 0)" filter="url(#shadow)">
+      <rect x="0" y="0" width="202" height="86" rx="20" fill="#FFFFFF" stroke="#D8CEFF" stroke-width="1.5"/>
+      <rect x="16" y="14" width="170" height="28" rx="14" fill="#F2EEFF"/>
+      <text x="101" y="33" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#6752B8">🔒 隐私直连 NOTE1</text>
+      <text x="101" y="68" text-anchor="middle" class="sans" font-size="13.5" fill="#4A4453">局域网 / Tailscale 零云端</text>
     </g>
   </g>
 
-  <!-- RIGHT TOP CARD: PC Node Receiver -->
-  <g transform="translate(680, 88)" filter="url(#cardShadow)">
-    <rect x="0" y="0" width="398" height="206" rx="24" fill="#FFFFFF" stroke="#F2E2EA" stroke-width="1.2"/>
-    <rect x="0" y="0" width="398" height="60" rx="24" fill="#FFF5F8"/>
-    <rect x="0" y="38" width="398" height="22" fill="#FFF5F8"/>
-    <line x1="0" y1="60" x2="398" y2="60" stroke="#F2E2EA" stroke-width="1"/>
-    <rect x="18" y="15" width="30" height="30" rx="10" fill="url(#lavenderGrad)"/>
-    <text x="33" y="35" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#FFFFFF">JS</text>
-    <text x="58" y="30" class="sans" font-size="16" font-weight="700" fill="#4A4453">PC 接收端（权威归档核心）</text>
-    <text x="58" y="48" class="mono" font-size="11.5" fill="#847B90">Node.js 零 npm 依赖 · :18788</text>
-
-    <!-- 3 Mini Cards inside PC Receiver -->
-    <g transform="translate(16, 74)">
-      <rect x="0" y="0" width="118" height="114" rx="16" fill="#FDF6F9" stroke="#F2E2EA"/>
-      <text x="12" y="24" class="sans" font-size="12.5" font-weight="700" fill="#4A4453">📂 本地归档</text>
-      <text x="12" y="46" class="mono" font-size="10.5" fill="#847B90">NDJSON + MD</text>
-      <text x="12" y="65" class="sans" font-size="11" fill="#847B90">原子写入防损</text>
-      <text x="12" y="83" class="sans" font-size="11" fill="#847B90">原图实体留存</text>
-      <text x="12" y="101" class="sans" font-size="10.5" fill="#B04469">十年记事本可读</text>
-
-      <rect x="126" y="0" width="118" height="114" rx="16" fill="#FDF6F9" stroke="#F2E2EA"/>
-      <text x="138" y="24" class="sans" font-size="12.5" font-weight="700" fill="#4A4453">🌐 Web 工作台</text>
-      <text x="138" y="46" class="mono" font-size="10.5" fill="#847B90">/ 与 /peek</text>
-      <text x="138" y="65" class="sans" font-size="11" fill="#847B90">樱花奶油主题</text>
-      <text x="138" y="83" class="sans" font-size="11" fill="#847B90">12周热力图/置顶</text>
-      <text x="138" y="101" class="sans" font-size="10.5" fill="#B04469">1~9 一键复制</text>
-
-      <rect x="252" y="0" width="114" height="114" rx="16" fill="#F7F4FF" stroke="#E5DCFF"/>
-      <text x="264" y="24" class="sans" font-size="12.5" font-weight="700" fill="#4A4453">🤖 Agent CLI</text>
-      <text x="264" y="46" class="mono" font-size="10.5" fill="#847B90">agent-cli.mjs</text>
-      <text x="264" y="65" class="sans" font-size="11" fill="#847B90">回环直控发图</text>
-      <text x="264" y="83" class="sans" font-size="11" fill="#847B90">查询与改分类</text>
-      <text x="264" y="101" class="sans" font-size="10.5" fill="#6752B8">CSRF 严密守卫</text>
+  <!-- Bottom Route: Optional Relay -->
+  <g transform="translate(292, 240)">
+    <line x1="8" y1="50" x2="262" y2="50" stroke="#2D8559" stroke-width="2.8" stroke-dasharray="8 6" marker-start="url(#mintL)" marker-end="url(#mintR)"/>
+    <g transform="translate(34, 0)" filter="url(#shadow)">
+      <rect x="0" y="0" width="202" height="86" rx="20" fill="#FFFFFF" stroke="#CBEAD9" stroke-width="1.5"/>
+      <rect x="16" y="14" width="170" height="28" rx="14" fill="#E8F8F0"/>
+      <text x="101" y="33" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#2D8559">☁️ 公网中转 NOTE2</text>
+      <text x="101" y="68" text-anchor="middle" class="sans" font-size="13.5" fill="#4A4453">可选自建 HTTPS (relay/)</text>
     </g>
   </g>
 
-  <!-- Connector: Node Receiver -> Windows Tray -->
-  <g transform="translate(879, 294)">
-    <line x1="0" y1="2" x2="0" y2="42" stroke="#E86A92" stroke-width="2.4" marker-end="url(#arrowPinkD)"/>
-    <rect x="12" y="10" width="146" height="22" rx="11" fill="#FFEAF1"/>
-    <text x="85" y="25" text-anchor="middle" class="mono" font-size="11" fill="#B04469">loopback :18789 推送</text>
+  <!-- Right Top: PC Node Receiver -->
+  <g transform="translate(572, 44)" filter="url(#shadow)">
+    <rect x="0" y="0" width="314" height="148" rx="24" fill="#FFFFFF" stroke="#F2E2EA" stroke-width="1.4"/>
+    <rect x="20" y="20" width="40" height="40" rx="13" fill="url(#lavenderGrad)"/>
+    <text x="40" y="45" text-anchor="middle" class="mono" font-size="15" font-weight="700" fill="#FFFFFF">JS</text>
+    <text x="72" y="38" class="sans" font-size="18.5" font-weight="700" fill="#4A4453">PC 接收端（权威归档）</text>
+    <text x="72" y="58" class="mono" font-size="12.5" fill="#847B90">Node.js 零依赖 · :18788</text>
+
+    <g transform="translate(20, 78)" class="sans" font-size="14" fill="#4A4453">
+      <rect x="0" y="0" width="132" height="50" rx="14" fill="#FFF5F8"/>
+      <text x="14" y="23" font-weight="700">📂 本地归档</text>
+      <text x="14" y="41" font-size="12" fill="#847B90">NDJSON + MD</text>
+
+      <rect x="142" y="0" width="132" height="50" rx="14" fill="#F6F3FF"/>
+      <text x="156" y="23" font-weight="700">🌐 Web &amp; CLI</text>
+      <text x="156" y="41" font-size="12" fill="#847B90">工作台 / Agent 直控</text>
+    </g>
   </g>
 
-  <!-- RIGHT BOTTOM CARD: Windows Native Tray -->
-  <g transform="translate(680, 342)" filter="url(#cardShadow)">
-    <rect x="0" y="0" width="398" height="168" rx="24" fill="#FFFFFF" stroke="#F2E2EA" stroke-width="1.2"/>
-    <rect x="0" y="0" width="398" height="56" rx="24" fill="#FFF5F8"/>
-    <rect x="0" y="34" width="398" height="22" fill="#FFF5F8"/>
-    <line x1="0" y1="56" x2="398" y2="56" stroke="#F2E2EA" stroke-width="1"/>
-    <rect x="18" y="13" width="30" height="30" rx="10" fill="url(#mintGrad)"/>
-    <text x="33" y="33" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#FFFFFF">C#</text>
-    <text x="58" y="28" class="sans" font-size="15.5" font-weight="700" fill="#4A4453">Windows 原生托盘与桌面工作台</text>
-    <text x="58" y="45" class="mono" font-size="11" fill="#847B90">WinForms GDI+ 樱花奶油自绘 · 系统 csc.exe 现编</text>
+  <!-- Connector: PC Receiver -> Windows Tray -->
+  <g transform="translate(729, 194)">
+    <line x1="0" y1="2" x2="0" y2="34" stroke="#E86A92" stroke-width="2.6" marker-end="url(#pinkD)"/>
+    <rect x="14" y="6" width="136" height="26" rx="13" fill="#FFEAF1"/>
+    <text x="82" y="23" text-anchor="middle" class="mono" font-size="12" fill="#B04469">loopback :18789</text>
+  </g>
 
-    <g transform="translate(16, 70)">
-      <rect x="0" y="0" width="178" height="36" rx="14" fill="#FDF6F9" stroke="#F2E2EA"/>
-      <text x="12" y="22" class="sans" font-size="12" fill="#4A4453">📋 速传自动写入剪贴板</text>
+  <!-- Right Bottom: Windows Tray -->
+  <g transform="translate(572, 238)" filter="url(#shadow)">
+    <rect x="0" y="0" width="314" height="138" rx="24" fill="#FFFFFF" stroke="#F2E2EA" stroke-width="1.4"/>
+    <rect x="20" y="20" width="40" height="40" rx="13" fill="url(#mintGrad)"/>
+    <text x="40" y="45" text-anchor="middle" class="mono" font-size="15" font-weight="700" fill="#FFFFFF">C#</text>
+    <text x="72" y="38" class="sans" font-size="18.5" font-weight="700" fill="#4A4453">Windows 托盘工作台</text>
+    <text x="72" y="58" class="mono" font-size="12.5" fill="#847B90">樱花奶油自绘 · csc.exe 现编</text>
 
-      <rect x="188" y="0" width="178" height="36" rx="14" fill="#FDF6F9" stroke="#F2E2EA"/>
-      <text x="200" y="22" class="sans" font-size="12" fill="#4A4453">⌨️ 自定义全局热键 + 防冲突</text>
-
-      <rect x="0" y="46" width="178" height="36" rx="14" fill="#FDF6F9" stroke="#F2E2EA"/>
-      <text x="12" y="68" class="sans" font-size="12" fill="#4A4453">🌸 12 周热力图 &amp; 置顶筛选</text>
-
-      <rect x="188" y="46" width="178" height="36" rx="14" fill="#FDF6F9" stroke="#F2E2EA"/>
-      <text x="200" y="68" class="sans" font-size="12" fill="#4A4453">🔍 指哪放哪双缓冲看图器</text>
+    <g transform="translate(20, 76)" class="sans" font-size="13.5" fill="#4A4453">
+      <rect x="0" y="0" width="274" height="42" rx="14" fill="#FFF5F8"/>
+      <text x="137" y="26" text-anchor="middle">📋 自动剪贴板 · ⌨️ 自定义热键 · 🔍 看图器</text>
     </g>
   </g>
 </svg>
