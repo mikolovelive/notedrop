@@ -2,9 +2,13 @@
 
 > **手机上随手记一句、拍一张，电脑上立刻能粘贴；顺手也在自己电脑上留一份可读十年的纯文本归档。**
 >
-> A personal, local-first PC ↔ Android quick-transfer & fleeting-note tool with **dual-mode privacy routing** (LAN/Tailscale direct vs. optional HTTPS relay), **Sakura Cream × Material You** desktop/web UI, and zero third-party runtime dependencies.
+> A personal, local-first PC ↔ Android quick-transfer & fleeting-note tool with **dual-mode privacy routing** (LAN/Tailscale direct vs. optional HTTPS relay), **Sakura Cream × Material You** desktop/web UI, and a PC receiver with no third-party Node.js runtime dependencies.
 
 ---
+
+[升级与恢复指南](docs/升级与恢复.md) · [构建与测试](../../actions) · [发布版本](../../releases)
+
+![随记网页归档工作台，展示示例数据、热力图、回顾筛选与备份入口](docs/archive.png)
 
 ## ✨ 为什么做 NoteDrop？
 
@@ -32,11 +36,13 @@
 ## 🚀 快速开始
 
 ### 1. 环境要求
-- **PC 端**：Windows 10 / 11 + [Node.js](https://nodejs.org/) 18+（托盘编译使用 Windows 自带 `csc.exe`，无需额外安装 SDK）
+- **PC 端**：Windows 10 / 11 + [Node.js](https://nodejs.org/) 22 或 24（托盘编译使用 Windows 自带 `csc.exe`，无需额外安装 SDK）
 - **Android 端**：JDK 17 + Android SDK（用于自行编译 APK）
 - **公网中转（可选）**：任意支持 Docker 的 Linux 服务器（详见 [relay/README.md](relay/README.md)）
 
 ### 2. 启动 PC 端（推荐直接启动托盘工作台）
+
+双击项目根目录的 `Start-NoteDrop.cmd`，也可用下列命令启动。
 
 ```powershell
 # 首次运行会自动编译 pc\scripts\bin\NoteDropTray.exe 并托管启动 Node 接收端
@@ -76,6 +82,13 @@ adb install -r android\app\build\outputs\apk\release\app-release.apk
 
 ---
 
+## 🌸 0.9.3 试用重点
+
+- 长按 Android 图标、添加桌面小组件或在同步通知中选择「写随记」「速传」。系统分享仍直接速传。
+- 网页归档支持滚动加载、热力图按日查看、按月跳转、待办和重复内容筛选、随机回顾。速传过期默认关闭，开启后仅影响当前浏览器视图。
+- 备份会检查图片完整性。把新版 ZIP 拖到 `pc/scripts/restore-backup.cmd` 可恢复到独立目录。请保留原数据和手机签名密钥。
+- 可选 Tesseract 本地图片文字搜索。详见[使用说明](docs/升级与恢复.md)。
+
 ## ⌨️ 桌面端效率功能
 
 - **速传自动进剪贴板**：托盘右键勾选「速传自动进剪贴板」（默认开启），手机发来的速传文字自动写入剪贴板，切回任意窗口直接 `Ctrl+V`。
@@ -102,6 +115,7 @@ adb install -r android\app\build\outputs\apk\release\app-release.apk
 ## 🧪 运行测试
 
 ```powershell
+node pc\tests\archive-test.mjs
 node pc\tests\self-test.mjs
 node pc\tests\web-test.mjs
 node pc\tests\security-csrf-test.mjs
