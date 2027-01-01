@@ -353,6 +353,8 @@ namespace NoteDrop
         private Panel _imagePanel;
         private PictureBox _picBox;
         private TextBox _pairBox;
+        private PictureBox _qrBox;
+        private Label _qrCaption;
         private SoftSelect _pairChoice;
         private readonly List<string> _pairings = new List<string>();
         private System.Windows.Forms.Timer _timer;
@@ -500,16 +502,19 @@ namespace NoteDrop
             contentActions.Controls.Add(_copyText);contentActions.Controls.Add(_copyImage);contentActions.Controls.Add(_pinBtn);
             contentActions.Controls.Add(DesktopUi.Button("查看历史",96,(o,e)=>ShowArchiveWindow()));workGrid.Controls.Add(contentActions,0,3);_workPage.Controls.Add(workGrid);
             var connectCard=new SoftCard { Dock=DockStyle.Top, AutoSize=true, Padding=new Padding(16), Margin=new Padding(0,4,0,0) };
-            var connectGrid=new TableLayoutPanel { Dock=DockStyle.Top, AutoSize=true, ColumnCount=1, RowCount=6, Padding=new Padding(4), BackColor=Palette.Card };
+            var connectSplit=new TableLayoutPanel { Dock=DockStyle.Top, AutoSize=true, ColumnCount=2, RowCount=1, BackColor=Palette.Card };
+            connectSplit.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
+            connectSplit.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,220));
+            var connectGrid=new TableLayoutPanel { Dock=DockStyle.Top, AutoSize=true, ColumnCount=1, RowCount=6, Padding=new Padding(4,4,12,4), BackColor=Palette.Card };
             connectGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-            var intro=DesktopUi.Label("首次配对\r\n\r\n1. 复制隐私连接到手机并保存预设。\r\n2. 再复制通用连接并保存。\r\n3. 此后只在手机切换，电脑自动跟随。",11,true);
-            intro.MaximumSize=new Size(640,0);connectGrid.Controls.Add(intro,0,0);
+            var intro=DesktopUi.Label("首次配对\r\n\r\n1. 打开手机「随记 → 设置 → 拍照扫码配对」，直接扫描右侧二维码。\r\n2. 可切换下拉框分别扫码保存隐私直连与通用云中转预设。\r\n3. 此后只在手机切换模式，电脑自动跟随。",10.2f,true);
+            intro.MaximumSize=new Size(460,0);connectGrid.Controls.Add(intro,0,0);
             var pairRow=new TableLayoutPanel { Dock=DockStyle.Top, Height=48, ColumnCount=2, RowCount=1, BackColor=Palette.Card };
-            pairRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));pairRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,128));
+            pairRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));pairRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,124));
             _pairChoice=new SoftSelect { Dock=DockStyle.Fill, Margin=new Padding(4,7,8,6) };
-            _pairChoice.SelectedIndexChanged+=(o,e)=> { if(_pairChoice.SelectedIndex>=0)_pairBox.Text=_pairings[_pairChoice.SelectedIndex]; };
+            _pairChoice.SelectedIndexChanged+=(o,e)=> { if(_pairChoice.SelectedIndex>=0){ _pairBox.Text=_pairings[_pairChoice.SelectedIndex]; UpdatePairingQr(_pairings[_pairChoice.SelectedIndex]); } };
             _pairChoice.DropDown+=(o,e)=>RefreshPairings();
-            pairRow.Controls.Add(_pairChoice,0,0);pairRow.Controls.Add(DesktopUi.Button("复制配对串",116,(o,e)=> {
+            pairRow.Controls.Add(_pairChoice,0,0);pairRow.Controls.Add(DesktopUi.Button("复制配对串",114,(o,e)=> {
                 if(_pairChoice.SelectedIndex<0)return;try{Clipboard.SetText(_pairings[_pairChoice.SelectedIndex]);FlashHint("配对串已复制，到手机设置中粘贴");}catch(Exception ex){FlashHint("复制失败："+ex.Message);}
             },true),1,0);connectGrid.Controls.Add(pairRow,0,1);
             _pairBox=new TextBox { Dock=DockStyle.Top, ReadOnly=true, UseSystemPasswordChar=true, BackColor=Palette.Field, Margin=new Padding(4,4,4,8) };
@@ -517,12 +522,27 @@ namespace NoteDrop
             var reveal=new SoftChipToggle("显示完整配对串") { Width=142, Margin=new Padding(4,4,4,8) };
             reveal.CheckedChanged+=(o,e)=>_pairBox.UseSystemPasswordChar=!reveal.Checked;connectGrid.Controls.Add(reveal,0,3);
             var detail=DesktopUi.Label("选择配对串不会切换电脑的实际模式。隐私内容仅走直连；云端仍用于模式通知。",9);
-            detail.MaximumSize=new Size(630,0);detail.ForeColor=Palette.TextSub;connectGrid.Controls.Add(detail,0,4);
+            detail.MaximumSize=new Size(460,0);detail.ForeColor=Palette.TextSub;connectGrid.Controls.Add(detail,0,4);
             var serviceRow=new FlowLayoutPanel { Dock=DockStyle.Top, AutoSize=true, WrapContents=true, BackColor=Palette.Card };
-            _toggleBtn=DesktopUi.Button("暂停接收",112,(o,e)=>ToggleService());serviceRow.Controls.Add(_toggleBtn);
-            serviceRow.Controls.Add(DesktopUi.Button("重新识别手机",138,(o,e)=>ChangeTransferMode()));
-            if(TrayApp.LowIntegrity)serviceRow.Controls.Add(DesktopUi.Button("以管理员重启",156,(o,e)=>RestartElevated()));
-            connectGrid.Controls.Add(serviceRow,0,5);connectCard.Controls.Add(connectGrid);_connectPage.Controls.Add(connectCard);
+            _toggleBtn=DesktopUi.Button("暂停接收",104,(o,e)=>ToggleService());serviceRow.Controls.Add(_toggleBtn);
+            serviceRow.Controls.Add(DesktopUi.Button("重新识别手机",126,(o,e)=>ChangeTransferMode()));
+            serviceRow.Controls.Add(DesktopUi.Button("一键诊断",100,(o,e)=>OpenUrl("http://127.0.0.1:"+_port+"/pair")));
+            if(TrayApp.LowIntegrity)serviceRow.Controls.Add(DesktopUi.Button("以管理员重启",144,(o,e)=>RestartElevated()));
+            connectGrid.Controls.Add(serviceRow,0,5);
+
+            var qrPanel=new Panel { Dock=DockStyle.Top, Height=236, Padding=new Padding(8,6,4,6), BackColor=Palette.Card };
+            var qrFrame=new Panel { Width=198, Height=198, Left=10, Top=6, BackColor=Color.White, Padding=new Padding(3) };
+            _qrBox=new PictureBox { Dock=DockStyle.Fill, SizeMode=PictureBoxSizeMode.Zoom, BackColor=Color.White };
+            qrFrame.Controls.Add(_qrBox);
+            _qrCaption=DesktopUi.Label("手机拍照扫码配对",8.8f);
+            _qrCaption.ForeColor=Palette.TextSub;
+            _qrCaption.AutoSize=false; _qrCaption.TextAlign=ContentAlignment.MiddleCenter;
+            _qrCaption.SetBounds(6, 208, 206, 24);
+            qrPanel.Controls.Add(qrFrame); qrPanel.Controls.Add(_qrCaption);
+
+            connectSplit.Controls.Add(connectGrid,0,0);
+            connectSplit.Controls.Add(qrPanel,1,0);
+            connectCard.Controls.Add(connectSplit);_connectPage.Controls.Add(connectCard);
             bodyShell.Controls.Add(pageHost,0,1);
             root.Controls.Add(bodyShell,0,1);
             var footer=DesktopUi.Label("Ctrl+Alt+N 全局发到手机  ·  Ctrl+Alt+V 剪贴板速发  ·  Ctrl+F 查历史  ·  关闭后驻留托盘",8.5f);footer.ForeColor=Palette.TextSub;root.Controls.Add(footer,0,2);
@@ -656,6 +676,70 @@ namespace NoteDrop
             _pairBox.Text = target >= 0
                 ? _pairings[target]
                 : (privacy ? "请先连接 Tailscale，再展开此列表刷新地址。" : "尚未配置公网中转配对串。");
+            UpdatePairingQr(target >= 0 ? _pairings[target] : "");
+        }
+
+        private void UpdatePairingQr(string pairingText)
+        {
+            if (_qrBox == null) return;
+            if (string.IsNullOrEmpty(pairingText))
+            {
+                var oldEmpty = _qrBox.Image; _qrBox.Image = null; if (oldEmpty != null) oldEmpty.Dispose();
+                if (_qrCaption != null) _qrCaption.Text = "暂无可用配对串";
+                return;
+            }
+            System.Threading.ThreadPool.QueueUserWorkItem(_ => {
+                Bitmap bmp = null;
+                try
+                {
+                    string json;
+                    using (var wc = new LocalWebClient())
+                    {
+                        wc.Proxy = null; wc.Encoding = Encoding.UTF8;
+                        json = wc.DownloadString("http://127.0.0.1:" + _port + "/api/v1/qr-matrix?text=" + Uri.EscapeDataString(pairingText));
+                    }
+                    var matches = System.Text.RegularExpressions.Regex.Matches(json, "\"([01]{21,65})\"");
+                    if (matches.Count >= 21)
+                    {
+                        int n = matches.Count;
+                        int margin = 4;
+                        int scale = Math.Max(3, 192 / (n + margin * 2));
+                        int dim = (n + margin * 2) * scale;
+                        bmp = new Bitmap(dim, dim);
+                        using (var g = Graphics.FromImage(bmp))
+                        {
+                            g.Clear(Color.White);
+                            using (var brush = new SolidBrush(Color.FromArgb(61, 37, 44)))
+                            {
+                                for (int r = 0; r < n; r++)
+                                {
+                                    string row = matches[r].Groups[1].Value;
+                                    for (int c = 0; c < row.Length && c < n; c++)
+                                    {
+                                        if (row[c] == '1') g.FillRectangle(brush, (c + margin) * scale, (r + margin) * scale, scale, scale);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                catch { }
+                try
+                {
+                    if (!IsDisposed && IsHandleCreated)
+                    {
+                        BeginInvoke((Action)(() => {
+                            if (IsDisposed || _qrBox == null) { if (bmp != null) bmp.Dispose(); return; }
+                            var prev = _qrBox.Image;
+                            _qrBox.Image = bmp;
+                            if (prev != null) prev.Dispose();
+                            if (_qrCaption != null) _qrCaption.Text = bmp != null ? "手机拍照扫码配对" : "点左下角「一键诊断」查看二维码";
+                        }));
+                    }
+                    else if (bmp != null) bmp.Dispose();
+                }
+                catch { if (bmp != null) bmp.Dispose(); }
+            });
         }
 
         private void ChangeTransferMode()

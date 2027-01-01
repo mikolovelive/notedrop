@@ -62,6 +62,7 @@ import {
   reorderCategories,
 } from './categories.mjs';
 import { readIndex } from './ocr.mjs';
+import { encodeQrMatrix } from './qrcode.mjs';
 import { archiveView } from './archive-view.mjs';
 import { errorPage, indexPage, messagePage, pairPage, peekPage } from './web.mjs';
 import { exportAll, renderMergedMarkdown, renderSingleHtml } from './exporter.mjs';
@@ -844,7 +845,7 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
           /^\/api\/v1\/messages\/[^/]+\/(pin|promote)$/.test(path) ||
           /^\/api\/v1\/messages\/[^/]+\/checklist$/.test(path)
         );
-        const isLocalSensitiveRead = path === '/api/v1/archive-version' || path === '/api/v1/pair' || path === '/api/v1/diagnostics' || path === '/api/v1/desktop-history' ||
+        const isLocalSensitiveRead = path === '/api/v1/archive-version' || path === '/api/v1/pair' || path === '/api/v1/diagnostics' || path === '/api/v1/qr-matrix' || path === '/api/v1/desktop-history' ||
           path === '/api/v1/categories' || path === '/api/v1/transfer-policy' || path === '/api/v1/heatmap';
         if (isLocalWrite || isLocalSensitiveRead) {
           const blocked = checkLoopbackGuard(req, { requireJson: isLocalWrite });
@@ -1000,6 +1001,25 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
         }
         if (path === '/api/v1/diagnostics' && req.method === 'GET') {
           sendJson(res, 200, collectDiagnostics({ cfg, port: cfg.port, addresses: listLanAddresses() }));
+          return;
+        }
+        if (path === '/api/v1/qr-matrix' && req.method === 'GET') {
+          const text = url.searchParams.get('text') ?? '';
+          if (!text || text.length > 213) {
+            sendJson(res, 400, { ok: false, error: 'invalid-qr-text' });
+            return;
+          }
+          try {
+            const qr = encodeQrMatrix(text);
+            sendJson(res, 200, {
+              ok: true,
+              version: qr.version,
+              size: qr.size,
+              rows: qr.modules.map((row) => Array.from(row).join('')),
+            });
+          } catch (error) {
+            sendJson(res, 400, { ok: false, error: error.message });
+          }
           return;
         }
         if (path === '/api/v1/pair') {
