@@ -132,7 +132,14 @@ const sdkVersion =
     const dec = manifest.match(/minSdkVersion\(0x0101020c\)=(\d+)/);
     return dec ? dec[1] : '';
   })();
-const targetSdk = (line(badging, 'targetSdkVersion:').match(/'([^']*)'/) || [])[1] || '';
+const targetSdk =
+  (line(badging, 'targetSdkVersion:').match(/'([^']*)'/) || [])[1] ||
+  (() => {
+    const hex = manifest.match(/targetSdkVersion\(0x01010270\)=\(type 0x10\)0x([0-9a-fA-F]+)/);
+    if (hex) return String(parseInt(hex[1], 16));
+    const dec = manifest.match(/targetSdkVersion\(0x01010270\)=(\d+)/);
+    return dec ? dec[1] : '';
+  })();
 const label = (line(badging, 'application-label:').match(/'([^']*)'/) || [])[1] || '';
 
 check('包名正确', pkgName.startsWith('com.yuka.notes'), pkgName);

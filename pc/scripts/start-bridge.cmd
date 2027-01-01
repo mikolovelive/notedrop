@@ -1,4 +1,4 @@
-﻿echo off
+@echo off
 setlocal
 REM Usage: start-bridge.cmd PRIVATE_CONFIG_JSON [LOCAL_PORT] [ARCHIVE_ROOT]
 if "%~1"=="" (

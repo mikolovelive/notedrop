@@ -1,4 +1,4 @@
-﻿echo off
+@echo off
 REM ============================================================
 REM  NoteDrop receiver - foreground / debug launcher
 REM  Keeps the console window open so you can read the log.

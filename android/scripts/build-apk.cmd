@@ -21,8 +21,8 @@ if not defined ANDROID_HOME set "ANDROID_HOME=%ANDROID_SDK_ROOT%"
 if not defined ANDROID_HOME set "ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk"
 set "ANDROID_SDK_ROOT=%ANDROID_HOME%"
 if not defined GRADLE_USER_HOME if exist "%ROOT%\.gradle-home\caches" set "GRADLE_USER_HOME=%ROOT%\.gradle-home"
-if not exist "%ANDROID_HOME%\platforms\android-34\android.jar" (
-  echo Android SDK platform 34 not found: "%ANDROID_HOME%"
+if not exist "%ANDROID_HOME%" (
+  echo Android SDK not found: "%ANDROID_HOME%"
   exit /b 1
 )
 if not exist "%ROOT%\keystore\notes.jks" call "%ROOT%\scripts\make-keystore.cmd"
@@ -30,7 +30,7 @@ if not exist "%ROOT%\keystore\notes.jks" exit /b 1
 set "OFFLINE="
 if "%NOTEDROP_OFFLINE%"=="1" set "OFFLINE=--offline"
 set "AAPT_OVERRIDE="
-if not defined NOTEDROP_AAPT2 if exist "%ANDROID_HOME%\build-tools\34.0.0\aapt2.exe" set "NOTEDROP_AAPT2=%ANDROID_HOME%\build-tools\34.0.0\aapt2.exe"
+if not defined NOTEDROP_AAPT2 for /f "delims=" %%D in ('dir /b /ad /o-n "%ANDROID_HOME%\build-tools" 2^>nul') do if not defined NOTEDROP_AAPT2 if exist "%ANDROID_HOME%\build-tools\%%D\aapt2.exe" set "NOTEDROP_AAPT2=%ANDROID_HOME%\build-tools\%%D\aapt2.exe"
 if defined NOTEDROP_AAPT2 set AAPT_OVERRIDE="-Pandroid.aapt2FromMavenOverride=%NOTEDROP_AAPT2%"
 pushd "%ROOT%"
 
