@@ -15,6 +15,7 @@
 //   - 只有 127.0.0.1 / ::1 被视为「本机」，可免令牌访问页面与写接口；
 //   - 不做 TLS、不做公网端口映射；要跨公网请自行上 WireGuard/Tailscale。
 
+import { execFileSync } from 'node:child_process';
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import {
@@ -62,7 +63,7 @@ import {
 } from './categories.mjs';
 import { readIndex } from './ocr.mjs';
 import { archiveView } from './archive-view.mjs';
-import { errorPage, indexPage, messagePage, peekPage } from './web.mjs';
+import { errorPage, indexPage, messagePage, pairPage, peekPage } from './web.mjs';
 import { exportAll, renderMergedMarkdown, renderSingleHtml } from './exporter.mjs';
 
 const JSON_HEADERS = {
@@ -287,6 +288,62 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
       addresses.find((c) => c.kind === 'virtual') ??
       addresses[0];
     return preferred?.address ?? '127.0.0.1';
+  }
+
+  function listLanAddresses() {
+    const all = detectAddresses();
+    const usable = all.filter((a) => a.kind !== 'vm');
+    const chosen = usable.length ? usable : all;
+    return chosen.map((a) => ({
+      ip: a.address,
+      name: a.name,
+      kind: a.kind === 'virtual' ? 'tailscale' : a.kind,
+    }));
+  }
+
+  function checkWindowsFirewall(port) {
+    if (process.platform !== 'win32') {
+      return { ok: null, detail: '非 Windows 平台（跳过防火墙检测）' };
+    }
+    try {
+      const out = execFileSync(
+        'netsh',
+        ['advfirewall', 'firewall', 'show', 'rule', 'name=all', 'dir=in'],
+        { encoding: 'utf8', timeout: 3000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 },
+      );
+      const hasPort = new RegExp(`\\b${port}\\b`).test(out) || /NoteDrop/i.test(out);
+      return hasPort
+        ? { ok: true, detail: `已检测到端口 ${port} / NoteDrop 入站放行规则` }
+        : { ok: false, detail: `未检测到端口 ${port} 的入站放行规则（局域网手机若连不上，请执行下方放行命令）` };
+    } catch {
+      return { ok: null, detail: `无法自动读取防火墙规则（可按需运行下方端口 ${port} 放行命令）` };
+    }
+  }
+
+  function collectDiagnostics({ cfg: currentCfg, port, addresses }) {
+    const major = Number(String(process.versions.node).split('.')[0]) || 0;
+    let relay = { configured: false, detail: '未启用云中转（仅局域网 / Tailscale 隐私直连）' };
+    try {
+      const statusFile = join(currentCfg.archiveRoot, 'state', 'relay-status.json');
+      if (existsSync(statusFile)) {
+        const st = JSON.parse(readFileSync(statusFile, 'utf8'));
+        relay = {
+          configured: true,
+          online: Boolean(st?.connected || st?.ok || st?.status === 'online'),
+          detail: st?.message || st?.status || '已配置云中转桥接',
+        };
+      }
+    } catch {
+      relay = { configured: true, detail: '已检测到云中转状态文件（待下次同步刷新）' };
+    }
+    return {
+      ok: true,
+      node: { version: `v${process.versions.node}`, major, recommended: major >= 22 },
+      port,
+      addresses,
+      firewall: checkWindowsFirewall(port),
+      relay,
+    };
   }
 
   function readBody(req, maxBytes) {
@@ -787,7 +844,7 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
           /^\/api\/v1\/messages\/[^/]+\/(pin|promote)$/.test(path) ||
           /^\/api\/v1\/messages\/[^/]+\/checklist$/.test(path)
         );
-        const isLocalSensitiveRead = path === '/api/v1/archive-version' || path === '/api/v1/pair' || path === '/api/v1/desktop-history' ||
+        const isLocalSensitiveRead = path === '/api/v1/archive-version' || path === '/api/v1/pair' || path === '/api/v1/diagnostics' || path === '/api/v1/desktop-history' ||
           path === '/api/v1/categories' || path === '/api/v1/transfer-policy' || path === '/api/v1/heatmap';
         if (isLocalWrite || isLocalSensitiveRead) {
           const blocked = checkLoopbackGuard(req, { requireJson: isLocalWrite });
@@ -927,12 +984,32 @@ export async function startReceiver({ cfg, consoleLog = true, port }) {
           sendJson(res, 200, { ok: true, id: updated.id, text: updated.text, cursor: store.cursor() });
           return;
         }
+        if (path === '/pair' && req.method === 'GET') {
+          const addresses = listLanAddresses();
+          sendHtml(
+            res,
+            200,
+            pairPage({
+              addresses,
+              port: cfg.port,
+              token: cfg.token,
+              archiveRoot: cfg.archiveRoot,
+            }),
+          );
+          return;
+        }
+        if (path === '/api/v1/diagnostics' && req.method === 'GET') {
+          sendJson(res, 200, collectDiagnostics({ cfg, port: cfg.port, addresses: listLanAddresses() }));
+          return;
+        }
         if (path === '/api/v1/pair') {
+          const addresses = listLanAddresses();
           sendJson(res, 200, {
             ok: true,
             baseUrl: `http://${LAN_IP}:${cfg.port}`,
             token: cfg.token,
             pairing: `NOTE1 http://${LAN_IP}:${cfg.port} ${cfg.token}`,
+            addresses,
             archiveRoot: cfg.archiveRoot,
           });
           return;

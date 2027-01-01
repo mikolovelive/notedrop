@@ -8,6 +8,7 @@
 // 全部样式内联，不加载任何 CDN 资源 —— 断网也能正常工作。
 
 import { archiveBrowser, reviews } from './archive-view.mjs';
+import { renderQrSvg } from './qrcode.mjs';
 
 const BASE_CSS = `
 :root{
@@ -723,6 +724,7 @@ export function indexPage({
 <header class="top">
   <span class="brand"><span class="brand-dot"></span>NoteDrop 归档</span>
   <span class="spacer"></span>
+  <a class="btn" href="/pair">扫码配对</a>
   <a class="btn primary" href="/peek">速传／复制页</a>
 </header>
 <main>
@@ -924,6 +926,140 @@ document.getElementById('body-text')?.addEventListener('change',async e=>{
     showToast('更新待办失败');
   }
 });
+</script></body></html>`;
+}
+
+export function pairPage({
+  addresses = [],
+  port = 18788,
+  token = '',
+  relayPairing = '',
+  archiveRoot = '',
+}) {
+  const items = [];
+  for (const a of addresses) {
+    const pairing = `NOTE1 http://${a.ip}:${port} ${token}`;
+    items.push({
+      key: `lan-${a.ip}`,
+      label: a.kind === 'tailscale' ? `Tailscale 直连 · ${a.ip}` : `局域网直连 · ${a.ip}`,
+      badge: a.kind === 'tailscale' ? '隐私 · Tailscale' : '隐私 · 局域网',
+      pairing,
+      svg: renderQrSvg(pairing, { size: 224 }),
+    });
+  }
+  if (relayPairing) {
+    items.push({
+      key: 'relay',
+      label: '公网中转 · HTTPS',
+      badge: '通用 · 云中转',
+      pairing: relayPairing,
+      svg: renderQrSvg(relayPairing, { size: 224 }),
+    });
+  }
+  const tabsHtml = items
+    .map(
+      (it, idx) =>
+        `<button class="btn${idx === 0 ? ' primary' : ''}" data-pair-tab="${idx}">${esc(it.label)}</button>`,
+    )
+    .join(' ');
+  const panelsHtml = items.length
+    ? items
+        .map(
+          (it, idx) => `<div class="pair-panel" data-pair-panel="${idx}" style="${idx === 0 ? '' : 'display:none'}">
+  <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;margin-top:12px">
+    <div style="background:#fff;padding:12px;border-radius:16px;border:1px solid var(--border);box-shadow:0 2px 10px rgba(74,49,56,.06);line-height:0">${it.svg}</div>
+    <div style="flex:1;min-width:240px">
+      <div class="row" style="margin-bottom:8px"><span class="chip">${esc(it.badge)}</span><span style="font-weight:600">${esc(it.label)}</span></div>
+      <p class="muted" style="margin:0 0 10px;font-size:13px">打开手机 <b>随记 App → 设置 → 拍照扫码配对</b>，对准左侧二维码即可自动完成配对与连接测试。</p>
+      <div class="mono" style="background:var(--chip);padding:10px 12px;border-radius:10px;font-size:12px;word-break:break-all;margin-bottom:10px">${esc(it.pairing)}</div>
+      <button class="btn primary" data-copy-pair="${idx}">复制配对串</button>
+    </div>
+  </div>
+</div>`,
+        )
+        .join('')
+    : '<p class="muted">未检测到可用的局域网 IPv4 地址，请确认电脑已连接 Wi-Fi 或开启 Tailscale。</p>';
+  const fwCmd = `netsh advfirewall firewall add rule name="NoteDrop" dir=in action=allow protocol=TCP localport=${port} profile=private`;
+
+  return `${head('NoteDrop · 扫码配对与诊断')}
+<header class="top">
+  <span class="brand"><span class="brand-dot"></span>NoteDrop 配对与诊断</span>
+  <span class="spacer"></span>
+  <a class="btn" href="/">归档总览</a>
+  <a class="btn primary" href="/peek">速传／复制页</a>
+</header>
+<main>
+  <section class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <h2 style="margin:0;font-size:17px">📱 扫码配对</h2>
+      <span class="faint" style="font-size:12px">仅本机可见 · 请勿外传二维码</span>
+    </div>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${tabsHtml}</div>
+    ${panelsHtml}
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px">
+      <h2 style="margin:0;font-size:17px">🩺 一键连接诊断</h2>
+      <button class="btn primary" id="runDiag">重新检测</button>
+    </div>
+    <div id="diagResult" class="muted" style="font-size:13px">正在检测本机环境与网络状态…</div>
+    <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+      <div class="faint" style="font-size:12px;margin-bottom:6px">如果手机提示无法连接电脑，以管理员身份运行以下命令放行防火墙端口 ${port}：</div>
+      <div class="row" style="gap:8px;align-items:center">
+        <code class="mono" style="flex:1;background:var(--chip);padding:8px 10px;border-radius:8px;font-size:12px;word-break:break-all">${esc(fwCmd)}</code>
+        <button class="btn" id="copyFw">复制命令</button>
+      </div>
+    </div>
+  </section>
+  <p class="faint mono" style="margin-top:14px;font-size:12px">归档目录：${esc(archiveRoot)}</p>
+</main>
+<div id="toast"></div>
+<script>
+const PAIR_STRINGS = ${scriptJson(items.map((it) => it.pairing))};
+const FW_CMD = ${scriptJson(fwCmd)};
+${COPY_SCRIPT}
+function showToast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');
+  clearTimeout(showToast._t);showToast._t=setTimeout(()=>el.classList.remove('show'),2000);}
+document.querySelectorAll('[data-pair-tab]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const idx=btn.dataset.pairTab;
+    document.querySelectorAll('[data-pair-tab]').forEach(b=>b.classList.toggle('primary',b.dataset.pairTab===idx));
+    document.querySelectorAll('[data-pair-panel]').forEach(p=>p.style.display=p.dataset.pairPanel===idx?'':'none');
+  });
+});
+document.querySelectorAll('[data-copy-pair]').forEach(btn=>{
+  btn.addEventListener('click',async()=>{
+    try{await writeClipboard(PAIR_STRINGS[Number(btn.dataset.copyPair)]||'');showToast('配对串已复制');}
+    catch{showToast('复制失败，请手动选中复制');}
+  });
+});
+document.getElementById('copyFw')?.addEventListener('click',async()=>{
+  try{await writeClipboard(FW_CMD);showToast('防火墙放行命令已复制');}
+  catch{showToast('复制失败');}
+});
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+async function runDiagnostics(){
+  const box=document.getElementById('diagResult');
+  box.textContent='正在检测…';
+  try{
+    const res=await fetch('/api/v1/diagnostics',{cache:'no-store'});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const d=await res.json();
+    const rows=[
+      ['Node.js 版本', d.node.version + (d.node.recommended ? '（符合要求）' : '（建议升级至 Node.js 22 或 24）'), d.node.recommended],
+      ['本机监听端口', '0.0.0.0:' + d.port + '（运行正常）', true],
+      ['可用私网地址', d.addresses.length ? d.addresses.map(a=>a.ip+'（'+(a.kind==='tailscale'?'Tailscale':'局域网')+'）').join('、') : '未检测到私有 IPv4', d.addresses.length>0],
+      ['Windows 防火墙', d.firewall.detail, d.firewall.ok !== false],
+      ['云中转桥接', d.relay.detail, true],
+    ];
+    box.innerHTML=rows.map(([k,v,ok])=>'<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--border)"><span style="min-width:116px;font-weight:600">'+(ok?'✅ ':'⚠️ ')+escHtml(k)+'</span><span style="flex:1;word-break:break-all">'+escHtml(v)+'</span></div>').join('');
+  }catch(e){
+    box.textContent='诊断失败：'+(e?.message||e);
+  }
+}
+document.getElementById('runDiag')?.addEventListener('click',runDiagnostics);
+runDiagnostics();
 </script></body></html>`;
 }
 

@@ -13,8 +13,12 @@ if "%ROOT%"=="" set ROOT=%~dp0..\..\data
 
 where node >nul 2>nul
 if errorlevel 1 (
-  echo [NoteDrop] Node.js not found in PATH. Install Node.js first.
+  echo [NoteDrop] Node.js not found in PATH. Install Node.js 22 or 24 first: https://nodejs.org/
   exit /b 1
+)
+for /f "tokens=1 delims=." %%V in ('node -p "process.versions.node"') do set "NODE_MAJOR=%%V"
+if %NODE_MAJOR% LSS 22 (
+  echo [NoteDrop] Warning: Node.js %NODE_MAJOR% detected. Recommended: Node.js 22 or 24.
 )
 
 echo [NoteDrop] archive root: %ROOT%

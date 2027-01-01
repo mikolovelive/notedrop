@@ -85,6 +85,7 @@ pc\scripts\start-receiver.cmd
 | 入口 | 地址 | 说明 |
 | :--- | :--- | :--- |
 | 归档工作台 | `http://127.0.0.1:18788/` | 浏览、筛选、回顾与备份 |
+| 扫码配对与诊断 | `http://127.0.0.1:18788/pair` | 生成配对二维码与一键连接诊断 |
 | 速传复制页 | `http://127.0.0.1:18788/peek` | 键盘 `1`–`9` 一键复制对应条目 |
 
 首次运行会在 `./data/config.json` 自动生成随机配对令牌。
@@ -98,7 +99,7 @@ pc\scripts\start-receiver.cmd
 
 ### 完成配对
 
-打开手机 App → **设置** → 复制电脑工作台「连接与配对」页里的配对串并粘贴保存即可完成配对。
+打开电脑工作台右上角 **「扫码配对」**（`http://127.0.0.1:18788/pair`），在手机 App → **设置** 中点击 **「拍照扫码配对」**（或「相册扫码」/ 复制粘贴配对串）即可一步完成配对与连接测试，全程无需额外相机或存储权限。
 
 <details>
 <summary><b>自行编译 Android 端</b>（开发者可选）</summary>
@@ -120,7 +121,7 @@ adb install -r android\app\build\outputs\apk\release\app-release.apk
 
 ---
 
-## 0.9.3 试用重点
+## 0.9.4 试用重点
 
 <p align="center">
   <img src="docs/archive.png" alt="随记网页归档工作台，展示示例数据、热力图、回顾筛选与备份入口" width="760">
@@ -128,6 +129,8 @@ adb install -r android\app\build\outputs\apk\release\app-release.apk
   <sub>网页归档工作台 · 示例数据、热力图、回顾筛选与备份入口</sub>
 </p>
 
+- **零权限扫码配对**：电脑工作台新增 `/pair` 页面，零依赖生成局域网 / Tailscale 二维码；手机端支持系统相机拍照扫码或相册选图扫码，一步完成配对且不申请任何危险权限。
+- **一键连接诊断**：PC 端自动检测 Node.js 版本、私网地址、端口监听、Windows 防火墙 18788 规则与云中转状态；手机端提供针对性连接排查建议。
 - **快捷入口**：长按 Android 图标、添加桌面小组件或在同步通知中选择「写随记」「速传」。系统分享仍直接速传。
 - **归档浏览**：网页归档支持滚动加载、热力图按日查看、按月跳转、待办和重复内容筛选、随机回顾。速传过期默认关闭，开启后仅影响当前浏览器视图。
 - **备份恢复**：备份会检查图片完整性。把新版 ZIP 拖到 `pc/scripts/restore-backup.cmd` 可恢复到独立目录。请保留原数据和手机签名密钥。
@@ -160,12 +163,10 @@ node pc\src\agent-cli.mjs categories
 ## 运行测试
 
 ```powershell
-node pc\tests\archive-test.mjs
-node pc\tests\self-test.mjs
-node pc\tests\web-test.mjs
-node pc\tests\security-csrf-test.mjs
-node pc\tests\categories-test.mjs
-node pc\tests\desktop-history-test.mjs
+Get-ChildItem pc/tests/*-test.mjs, relay/tests/*-test.mjs | ForEach-Object {
+  node $_.FullName
+  if ($LASTEXITCODE) { exit $LASTEXITCODE }
+}
 ```
 
 ## 目录结构
