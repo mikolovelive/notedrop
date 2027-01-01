@@ -121,7 +121,7 @@ adb install -r android\app\build\outputs\apk\release\app-release.apk
 
 ---
 
-## 0.9.4 试用重点
+## 0.9.5 试用重点
 
 <p align="center">
   <img src="docs/archive.png" alt="随记网页归档工作台，展示示例数据、热力图、回顾筛选与备份入口" width="760">
@@ -129,6 +129,7 @@ adb install -r android\app\build\outputs\apk\release\app-release.apk
   <sub>网页归档工作台 · 示例数据、热力图、回顾筛选与备份入口</sub>
 </p>
 
+- **桌面配对**：在 Windows 工作台的「连接与配对」页直接查看二维码，切换直连或中转预设，也可点击「一键诊断」排查连接问题。
 - **零权限扫码配对**：电脑工作台新增 `/pair` 页面，零依赖生成局域网 / Tailscale 二维码；手机端支持系统相机拍照扫码或相册选图扫码，一步完成配对且不申请任何危险权限。
 - **一键连接诊断**：PC 端自动检测 Node.js 版本、私网地址、端口监听、Windows 防火墙 18788 规则与云中转状态；手机端提供针对性连接排查建议。
 - **快捷入口**：长按 Android 图标、添加桌面小组件或在同步通知中选择「写随记」「速传」。系统分享仍直接速传。
