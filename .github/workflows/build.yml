@@ -46,8 +46,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+      - name: Install Android SDK 34
+        shell: pwsh
+        run: |
+          $sdk = $env:ANDROID_HOME
+          if (-not $sdk) { $sdk = $env:ANDROID_SDK_ROOT }
+          if (-not $sdk) { throw 'Android SDK not found on runner.' }
+          $mgr = Get-ChildItem "$sdk\cmdline-tools\*\bin\sdkmanager.bat" | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $mgr) { throw "sdkmanager.bat not found under $sdk" }
+          1..30 | ForEach-Object { 'y' } | & $mgr --licenses | Out-Null
+          & $mgr "platforms;android-34" "build-tools;34.0.0"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.2.1'
@@ -97,4 +106,4 @@ jobs:
           name: android-release
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --generate-notes NoteDrop-Windows.zip app-release.apk
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "NoteDrop $GITHUB_REF_NAME" --generate-notes NoteDrop-Windows.zip app-release.apk
