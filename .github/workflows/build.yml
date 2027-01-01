@@ -29,7 +29,13 @@ jobs:
         shell: powershell
         run: |
           .\pc\scripts\start-tray.ps1 -CompileOnly
-          Compress-Archive -Path pc,README.md,LICENSE,docs,Start-NoteDrop.cmd -DestinationPath NoteDrop-Windows.zip
+          $stage = Join-Path $env:RUNNER_TEMP 'NoteDrop'
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item -Path pc,README.md,LICENSE,Start-NoteDrop.cmd -Destination $stage -Recurse
+          # Docs only: keep guides and static images, drop promo media (*.mp4 / *.gif)
+          Copy-Item -Path docs -Destination (Join-Path $stage 'docs') -Recurse
+          Get-ChildItem (Join-Path $stage 'docs') -Recurse -File -Include *.mp4,*.gif | Remove-Item -Force
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath NoteDrop-Windows.zip
       - uses: actions/upload-artifact@v4
         with:
           name: windows
