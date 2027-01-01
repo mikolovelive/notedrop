@@ -8,6 +8,10 @@
 
 [升级与恢复指南](docs/升级与恢复.md) · [构建与测试](../../actions) · [发布版本](../../releases)
 
+[![NoteDrop 随记宣传片动态预览](docs/notedrop-preview.gif)](docs/NoteDrop-16x9.mp4)
+
+[观看完整宣传片（24 秒・1080p）](docs/NoteDrop-16x9.mp4)
+
 ![随记网页归档工作台，展示示例数据、热力图、回顾筛选与备份入口](docs/archive.png)
 
 ## ✨ 为什么做 NoteDrop？
